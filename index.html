@@ -782,7 +782,7 @@ function payForm(){
 <p class="hint" id="pp_err" style="color:var(--red)"></p>
 <div class="mf">${st.promptpay?'<button type="button" class="btn danger" id="pp_del" style="margin-right:auto">ลบ</button>':''}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`,'sm');
   $('#sf2').onsubmit=e=>{e.preventDefault();const id=ppClean($('#pp_id').value);if(!ppValid(id)){$('#pp_err').textContent='ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก';return}
-    closeModal();put({kind:'x',id:'settings',...SET(),promptpay:id,payName:$('#pp_nm').value.trim()});toast('บันทึกพร้อมเพย์แล้ว')};
+    const nm=$('#pp_nm').value.trim();closeModal();put({kind:'x',id:'settings',...SET(),promptpay:id,payName:nm});toast('บันทึกพร้อมเพย์แล้ว')};
   if($('#pp_del'))$('#pp_del').onclick=()=>{closeModal();put({kind:'x',id:'settings',...SET(),promptpay:'',payName:''});toast('ลบพร้อมเพย์แล้ว')};
 }
 function dataModal(){
