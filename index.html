@@ -933,7 +933,7 @@ function renderPortal(){
 }
 function pRow(s){const own=s.clientId===ME,p=get(s.packageId);return `<li><span class="ic ${s.status==='planned'?'b':s.status==='noshow'?'a':'g'}">${esc(String(+s.date.slice(8)))}</span><span class="t"><b>${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time)+' น.':''}${own?'':' · '+esc(cName(s.clientId))}</b><small>${esc(p?.label||'จ่ายเป็นครั้ง')}${own&&s.note?' · '+esc(s.note):''}</small></span>${s.status!=='completed'?stTag(s.status):''}<b class="num" style="white-space:nowrap">${hr(s.hours)} ss</b></li>`}
 function pHome(){
-  const t=today(),P=pkgs().filter(p=>inPk(p,ME)&&!p.archived&&pState(p)==='active');
+  const t=today(),P=pkgs().filter(p=>inPk(p,ME)&&!p.archived).sort((a,b)=>(pState(a)==='active'?0:1)-(pState(b)==='active'?0:1)||String(b.start).localeCompare(String(a.start)));
   const S=sess().filter(s=>s.clientId===ME),done=S.filter(counts);
   const month=done.filter(s=>s.date.startsWith(t.slice(0,7))).reduce((a,s)=>a+(+s.hours||0),0),total=done.reduce((a,s)=>a+(+s.hours||0),0);
   const last=done.map(s=>s.date).sort().pop();
