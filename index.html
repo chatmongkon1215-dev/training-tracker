@@ -360,7 +360,7 @@ ${holes}
 <div class="pcm">ใช้แล้ว ${hr(u.used)} จาก ${hr(tot)} ss · ${u.n} ครั้ง · เริ่ม ${fDate(p.start)}${full&&p.rate?` · ${baht(p.rate)}/ss`:''}</div>
 ${tags.length?`<div class="pcf">${tags.join('')}</div>`:''}
 ${PTOKEN?'':`<div class="pcf">${st==='active'?`${p.half&&members(p).length>1?`<button class="btn sm pri" data-act="quickBoth" data-id="${esc(p.id)}">✓ มาพร้อมกัน 1 ss</button>${members(p).map(m=>`<button class="btn sm" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}" data-h="0.5">✓ ${esc(cName(m))} ½ ss</button>`).join('')}`:members(p).length>1?members(p).map(m=>`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}">✓ ${esc(cName(m))} วันนี้ 1 ss</button>`).join(''):`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}">✓ เทรนวันนี้ 1 ss</button>`}<button class="btn sm" data-act="logPk" data-id="${esc(p.id)}">บันทึกแบบละเอียด</button>`:''}
-${full?`<button class="btn sm ghost" data-act="editPk" data-id="${esc(p.id)}">แก้ไข</button><button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button>${st!=='active'?`<button class="btn sm ghost" data-act="renew" data-id="${esc(p.id)}">ต่อแพ็กเกจ</button>`:''}${u.used>tot?`<button class="btn sm danger" data-act="split" data-id="${esc(p.id)}">แยกเป็นรอบ</button>`:''}<button class="btn sm ghost" data-act="arch" data-id="${esc(p.id)}">${p.archived?'นำกลับมาแสดง':'ซ่อน'}</button>`:`<button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button>`}</div>`}
+${full?`<button class="btn sm ghost" data-act="editPk" data-id="${esc(p.id)}">แก้ไข</button><button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button><button class="btn sm ghost" data-act="pdf" data-id="${esc(p.id)}">PDF</button>${st!=='active'?`<button class="btn sm ghost" data-act="renew" data-id="${esc(p.id)}">ต่อแพ็กเกจ</button>`:''}${u.used>tot?`<button class="btn sm danger" data-act="split" data-id="${esc(p.id)}">แยกเป็นรอบ</button>`:''}<button class="btn sm ghost" data-act="arch" data-id="${esc(p.id)}">${p.archived?'นำกลับมาแสดง':'ซ่อน'}</button>`:`<button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button>`}</div>`}
 </article>`;
 }
 
@@ -670,6 +670,7 @@ function shareModal(p){
   modal(`<div class="mh"><h2>ส่งให้ลูกค้า</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
 <p class="sum">ส่งลิงก์แอปส่วนตัวให้ลูกค้าแต่ละคน (ไม่ต้องใช้ PIN) ลูกค้าเห็นแพ็กเกจ ss คงเหลือ ประวัติ และแก้เป้าหมายของตัวเองได้</p>
 <ul class="fl">${members(p).map(id=>{const c=get(id);if(!c)return '';return `<li><span class="av" style="--c:${esc(c.color)}">${esc(String(c.name).slice(0,1))}</span><span class="t"><b>${esc(c.name)}</b><small>${c.portalToken?(c.portalPin?'PIN '+esc(c.portalPin):'ลิงก์พร้อมส่ง'):'ยังไม่มีลิงก์'}</small></span>${c.portalToken?`<a class="btn sm pri" href="${esc(lineUrl(portalMsg(c)))}" target="_blank" rel="noopener">ส่งทาง LINE</a><button class="btn sm" data-act="copyLink" data-id="${esc(c.id)}">คัดลอก</button>`:`<button class="btn sm pri" data-act="mkLink" data-id="${esc(c.id)}" data-p="${esc(p.id)}">สร้างลิงก์</button>`}</li>`}).join('')}</ul>
+<button class="btn" data-act="pdf" data-id="${esc(p.id)}" style="width:100%;margin-top:12px">สร้าง PDF สรุปแพ็กเกจ</button>
 <details style="margin-top:14px"><summary class="sum">หรือส่งเป็นข้อความสรุป</summary><pre class="msg" id="msg">${esc(t)}</pre><div class="mf"><a class="btn sm" href="${esc(lineUrl(t))}" target="_blank" rel="noopener">เปิดใน LINE</a><button class="btn sm" id="cpy">คัดลอกข้อความ</button></div></details>`);
   $('#cpy').onclick=()=>copyText(t);
 }
@@ -792,6 +793,61 @@ function sample(){
   putMany(L);toast('ใส่ข้อมูลตัวอย่างแล้ว');
 }
 
+/* ---------- PDF summary ---------- */
+const LIBS={h2c:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',pdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'};
+const libP={};
+const lib=u=>libP[u]||(libP[u]=new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{delete libP[u];no(new Error('lib'))};document.head.appendChild(x)}));
+function reportHTML(p){
+  const u=U(p.id),tot=+p.total||0,r=remain(p),multi=members(p).length>1;
+  const L=sess().filter(s=>s.packageId===p.id&&s.status!=='cancelled').sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||'')));
+  const c=cColor(p.clientId);let holes='';
+  if(tot>0&&tot<=60){for(let i=0;i<Math.ceil(tot);i++){const f=Math.max(0,Math.min(1,u.used-i)),b=!f&&i<u.used+u.booked;holes+=`<span style="display:inline-block;width:22px;height:22px;border-radius:50%;margin:0 6px 6px 0;box-sizing:border-box;${f>=1?`background:${c};border:2px solid ${c}`:f>0?`background:linear-gradient(90deg,${c} 50%,#fff 50%);border:2px solid ${c}`:b?'border:2px dashed #2456d3;background:#e7eefc':'border:2px solid #d6d6d0'}"></span>`}}
+  const box=(l,v,col)=>`<div style="flex:1;border:1px solid #e1e1db;border-radius:12px;padding:12px 14px"><div style="font-size:13px;color:#5b6169">${l}</div><div style="font:600 28px/1.2 Kanit,sans-serif;color:${col||'#141619'}">${v}</div></div>`;
+  const pay=price(p)?(owe(p)>0?`ค้างชำระ ${baht(owe(p))} (ชำระแล้ว ${baht(p.paid)} จาก ${baht(price(p))})`:`ชำระครบแล้ว ${baht(price(p))}`):'';
+  const rows=L.map((s,i)=>`<tr class="rr"><td style="padding:8px 6px;border-bottom:1px solid #eee;color:#5b6169">${i+1}</td><td style="padding:8px 6px;border-bottom:1px solid #eee;white-space:nowrap">${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time):''}</td>${multi?`<td style="padding:8px 6px;border-bottom:1px solid #eee">${esc(cName(s.clientId))}</td>`:''}<td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right">${hr(s.hours)}</td><td style="padding:8px 6px;border-bottom:1px solid #eee">${esc(STATUS[s.status]||'')}</td><td style="padding:8px 6px;border-bottom:1px solid #eee;color:#5b6169">${esc(s.note||'')}</td></tr>`).join('');
+  return `<div style="width:794px;box-sizing:border-box;padding:44px 52px 36px;background:#fff;color:#141619;font:15px/1.5 'IBM Plex Sans Thai',sans-serif">
+<div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #d9332a;padding-bottom:14px"><span style="width:38px;height:38px;border-radius:9px;background:#d9332a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 16px Kanit,sans-serif">TT</span><div style="flex:1"><div style="font:700 18px Kanit,sans-serif">สรุปแพ็กเกจเทรน</div><div style="font-size:13px;color:#5b6169">ข้อมูล ณ ${fLong(today())}</div></div></div>
+<div style="margin:22px 0 6px;font:600 30px/1.15 Kanit,sans-serif">${esc(p.label)}</div>
+<div style="color:#5b6169">${esc(pkWho(p))} · เริ่ม ${fDate(p.start)}${p.expiry?' · ใช้ได้ถึง '+fDate(p.expiry):''}${p.half?' · เทรนแยกกันนับคนละ ½ ss':''}</div>
+<div style="display:flex;gap:10px;margin:18px 0">${box('ss ทั้งหมด',hr(tot))}${box('ใช้แล้ว',hr(u.used))}${box('คงเหลือ',hr(r),r<=2?'#d9332a':'')}${u.booked?box('นัดไว้',hr(u.booked),'#2456d3'):''}</div>
+${holes?`<div style="margin:4px 0 10px">${holes}</div><div style="font-size:12px;color:#5b6169;margin-bottom:6px">● ใช้แล้ว ◌ นัดไว้ ○ คงเหลือ · 1 วง = 1 ss</div>`:''}
+${pay?`<div style="font-size:14px;margin:8px 0 0;color:${owe(p)>0?'#a86a00':'#178a4b'}">${pay}</div>`:''}
+<div style="font:600 18px Kanit,sans-serif;margin:24px 0 6px">ประวัติการเทรน (${L.length} รายการ)</div>
+<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;color:#5b6169;font-size:12px"><th style="padding:6px;border-bottom:2px solid #141619">#</th><th style="padding:6px;border-bottom:2px solid #141619">วันที่</th>${multi?'<th style="padding:6px;border-bottom:2px solid #141619">ผู้เทรน</th>':''}<th style="padding:6px;border-bottom:2px solid #141619;text-align:right">ss</th><th style="padding:6px;border-bottom:2px solid #141619">สถานะ</th><th style="padding:6px;border-bottom:2px solid #141619">หมายเหตุ</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="padding:12px;color:#5b6169">ยังไม่มีรายการ</td></tr>'}</tbody></table>
+<div class="rr" style="margin-top:22px;font-size:12px;color:#8a9097;border-top:1px solid #e1e1db;padding-top:10px">สร้างจาก Training Tracker · ${fLong(today())}</div></div>`;
+}
+let pdfBusy=false;
+async function makePdf(p){
+  if(pdfBusy)return null;pdfBusy=true;toast('กำลังสร้าง PDF…');
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;z-index:-1';
+  try{
+    await Promise.all([lib(LIBS.h2c),lib(LIBS.pdf)]);try{await document.fonts.ready}catch{}
+    host.innerHTML=reportHTML(p);document.body.appendChild(host);const el=host.firstElementChild;
+    const SC=2,cv=await html2canvas(el,{scale:SC,backgroundColor:'#ffffff',logging:false,useCORS:true});
+    const top0=el.getBoundingClientRect().top,breaks=[...el.querySelectorAll('.rr')].map(x=>Math.round((x.getBoundingClientRect().top-top0)*SC)).filter(y=>y>0);
+    const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'pt',format:'a4',compress:true}),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),k=cv.width/pw,pagePx=Math.floor(ph*k);
+    let y=0,i=0;
+    while(y<cv.height-2){let end=Math.min(y+pagePx,cv.height);if(end<cv.height){const b=breaks.filter(v=>v>y+pagePx*0.5&&v<=end).pop();if(b)end=b}
+      const h=end-y,c=document.createElement('canvas');c.width=cv.width;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.9),'JPEG',0,0,pw,h/k);y=end;i++}
+    return pdf.output('blob');
+  }catch(e){toast('สร้าง PDF ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่');return null}
+  finally{host.remove();pdfBusy=false}
+}
+async function pdfFlow(id){
+  const p=get(id);if(!p)return;const blob=await makePdf(p);if(!blob)return;
+  const name=`สรุปแพ็กเกจ ${String(p.label).replace(/[\\/:*?"<>|]/g,'-')} ${today()}.pdf`;
+  const file=new File([blob],name,{type:'application/pdf'});
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  modal(`<div class="mh"><h2>PDF พร้อมแล้ว</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<p class="sum">${esc(name)} · ${Math.max(1,Math.round(blob.size/1024))} KB</p>
+<div class="mf" style="justify-content:stretch;flex-direction:column">${canShare?'<button class="btn pri" id="pdfShare" style="width:100%">แชร์ไฟล์ (LINE / แอปอื่น)</button>':''}<button class="btn${canShare?'':' pri'}" id="pdfDl" style="width:100%">ดาวน์โหลด PDF</button><button class="btn ghost" id="pdfOpen" style="width:100%">เปิดดูตัวอย่าง</button></div>
+${canShare?'':'<p class="sum" style="margin-top:10px">บนคอมพิวเตอร์: ดาวน์โหลดแล้วลากไฟล์ไปวางในแชต LINE ของลูกค้า</p>'}`,'sm');
+  if($('#pdfShare'))$('#pdfShare').onclick=async()=>{try{await navigator.share({files:[file],title:p.label})}catch(e){if(e?.name!=='AbortError')toast('แชร์ไม่สำเร็จ ลองดาวน์โหลดแทน')}};
+  $('#pdfDl').onclick=()=>save(name,blob);
+  $('#pdfOpen').onclick=()=>{const u=URL.createObjectURL(blob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)};
+}
+
 /* ---------- customer portal ---------- */
 const ICON={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',weight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a4 4 0 0 1 8 0z"/></svg>'};
 async function bootPortal(){
@@ -846,7 +902,7 @@ function pHome(){
   const last=done.map(s=>s.date).sort().pop();
   const next=S.filter(s=>s.status==='planned'&&s.date>=t).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,3);
   const recent=sess().filter(s=>s.status!=='cancelled'&&s.status!=='planned').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
-  return `${P.length?P.map(p=>card(p)).join(''):'<div class="empty">ยังไม่มีแพ็กเกจที่ใช้งาน ติดต่อเทรนเนอร์ของคุณ</div>'}
+  return `${P.length?P.map(p=>card(p)+`<button class="btn" data-act="pdf" data-id="${esc(p.id)}" style="margin-top:-8px">ดาวน์โหลดสรุปเป็น PDF</button>`).join(''):'<div class="empty">ยังไม่มีแพ็กเกจที่ใช้งาน ติดต่อเทรนเนอร์ของคุณ</div>'}
 <div class="kpis" style="margin:0"><div class="kpi"><span>เดือนนี้</span><div class="num">${hr(month)} <small>ss</small></div></div><div class="kpi"><span>เทรนทั้งหมด</span><div class="num">${hr(total)} <small>ss</small></div></div><div class="kpi"><span>ครั้งล่าสุด</span><div class="num" style="font-size:20px">${last?fDate(last):'—'}</div></div></div>
 ${next.length?`<section><h2>นัดถัดไป</h2><ul class="fl panel" style="margin-top:8px">${next.map(pRow).join('')}</ul></section>`:''}
 ${recent.length?`<section><div class="sech" style="margin:0"><h2>เทรนล่าสุด</h2><button class="btn sm ghost" data-act="ptab" data-id="history">ดูทั้งหมด →</button></div><ul class="fl panel" style="margin-top:8px">${recent.map(pRow).join('')}</ul></section>`:''}`;
@@ -909,6 +965,7 @@ const A={
   paid:id=>{const p=get(id);ask('รับชำระครบ',`บันทึกว่า ${pkWho(p)} ชำระ ${p.label} ครบ ${baht(price(p))} แล้ว?`,'ยืนยัน',()=>{put({...p,paid:price(p)});toast('บันทึกการชำระแล้ว')})},
   share:id=>shareModal(get(id)),
   ptab:id=>{ptab=id;renderPortal();scrollTo(0,0)},
+  pdf:id=>{closeModal();pdfFlow(id)},
   pEdit:()=>pEditForm(),
   pDelW:id=>{const c=get(ME);ask('ลบน้ำหนัก',`ลบน้ำหนักวันที่ ${fDate(id)}?`,'ลบ',()=>portalSave({weights:(c.weights||[]).filter(w=>w.d!==id)},'ลบแล้ว'))},
   mkLink:async(id,el)=>{const c=get(id);await put({...c,portalToken:randTok(24),portalPin:''});toast('สร้างลิงก์ลูกค้าแล้ว');if(el?.dataset.p)shareModal(get(el.dataset.p))},
