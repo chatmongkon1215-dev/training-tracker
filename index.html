@@ -751,7 +751,7 @@ ${hasSample?'<label class="cb" style="margin-top:6px"><input type="checkbox" id=
     toast(`นำเข้า ${newS.length} รายการแล้ว`);pkgFilter='all';location.hash='#packages'};
 }
 function restore(){
-  pickFile('.json,application/json',async f=>{try{const a=JSON.parse(await f.text());const L=(Array.isArray(a)?a:a.items||[]).filter(o=>o&&typeof o.id==='string'&&/^[A-Za-z0-9_\-.~:@+]+$/.test(o.id)&&['c','p','s'].includes(o.kind));if(!L.length)return toast('ไฟล์สำรองไม่ถูกต้อง');
+  pickFile('.json,application/json',async f=>{try{const a=JSON.parse(await f.text());const L=(Array.isArray(a)?a:a.items||[]).filter(o=>o&&typeof o.id==='string'&&/^[A-Za-z0-9_\-.~:@+]+$/.test(o.id)&&['c','p','s','x'].includes(o.kind));if(!L.length)return toast('ไฟล์สำรองไม่ถูกต้อง');
     ask('กู้คืนข้อมูล',`พบ ${L.length} รายการในไฟล์สำรอง รายการที่มีอยู่แล้วจะถูกแทนที่ด้วยข้อมูลในไฟล์`,'กู้คืน',async()=>{await putMany(L,(i,n)=>{if(i%25===0)banner(`กำลังกู้คืน ${i}/${n}…`)});banner('');toast('กู้คืนข้อมูลแล้ว')})}catch{toast('อ่านไฟล์ไม่สำเร็จ')}});
 }
 function issues(){
@@ -772,10 +772,23 @@ function checkModal(){
   modal(`<div class="mh"><h2>ตรวจความถูกต้องของข้อมูล</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
 ${L.length?`<p class="sum">พบ ${L.length} จุดที่ควรตรวจ</p><ul class="fl">${L.map(f=>`<li><span class="ic ${f.k}">!</span><span class="t"><b>${esc(f.t)}</b><small>${esc(f.s)}</small></span><button class="btn sm" data-act="${f.a}" data-id="${esc(f.id)}">${esc(f.b)}</button></li>`).join('')}</ul>`:'<p class="sum">ไม่พบจุดผิดปกติ ข้อมูลตรงกันทั้งหมด ✓</p>'}`);
 }
+function payForm(){
+  const st=SET();
+  modal(`<form id="sf2"><div class="mh"><h2>บัญชีพร้อมเพย์</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<p class="sum">ใช้สร้าง QR ในไฟล์ PDF ให้ลูกค้าสแกนโอนพร้อมยอดเงิน</p><div class="fg">
+<label class="w2">เบอร์พร้อมเพย์ / เลขบัตรประชาชน<input id="pp_id" inputmode="numeric" value="${esc(st.promptpay||'')}" placeholder="เช่น 0812345678"></label>
+<label class="w2">ชื่อบัญชี (แสดงใต้ QR)<input id="pp_nm" value="${esc(st.payName||'')}" placeholder="เช่น นาย ชัยมงคล ใจดี"></label></div>
+<p class="hint" id="pp_err" style="color:var(--red)"></p>
+<div class="mf">${st.promptpay?'<button type="button" class="btn danger" id="pp_del" style="margin-right:auto">ลบ</button>':''}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`,'sm');
+  $('#sf2').onsubmit=e=>{e.preventDefault();const id=ppClean($('#pp_id').value);if(!ppValid(id)){$('#pp_err').textContent='ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน/เลขผู้เสียภาษี 13 หลัก';return}
+    closeModal();put({kind:'x',id:'settings',...SET(),promptpay:id,payName:$('#pp_nm').value.trim()});toast('บันทึกพร้อมเพย์แล้ว')};
+  if($('#pp_del'))$('#pp_del').onclick=()=>{closeModal();put({kind:'x',id:'settings',...SET(),promptpay:'',payName:''});toast('ลบพร้อมเพย์แล้ว')};
+}
 function dataModal(){
   const n=sess().length;
   modal(`<div class="mh"><h2>จัดการข้อมูล</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
 <p class="sum">${mode==='db'?'ข้อมูลเก็บในฐานข้อมูลออนไลน์ เปิดจากเครื่องไหนก็เห็นข้อมูลเดียวกัน ลูกค้าเห็นเฉพาะข้อมูลของตัวเองผ่านลิงก์ส่วนตัว':'ตอนนี้ข้อมูลบันทึกอยู่ในเบราว์เซอร์นี้เท่านั้น ควรสำรองข้อมูลเป็นประจำ'}</p>
+<div class="datarow"><div><b>พร้อมเพย์</b><p>${ppValid(SET().promptpay)?esc(ppMask(SET().promptpay))+(SET().payName?' · '+esc(SET().payName):''):'ยังไม่ได้ตั้งค่า ใช้แนบ QR ในไฟล์ PDF'}</p></div><button class="btn" data-act="payset">${ppValid(SET().promptpay)?'แก้ไข':'ตั้งค่า'}</button></div>
 <div class="datarow"><div><b>ตรวจความถูกต้อง</b><p>หาแพ็กเกจที่ใช้เกิน ราคาที่ยังไม่ใส่ และรายการที่อาจบันทึกซ้ำ</p></div><button class="btn" data-act="check">ตรวจข้อมูล${issues().length?` (${issues().length})`:''}</button></div>
 <div class="datarow"><div><b>ส่งออก Excel</b><p>รายการเทรน ${n} รายการ + สรุปแพ็กเกจ</p></div><button class="btn" data-act="exportAll">⇩ ส่งออก</button></div>
 <div class="datarow"><div><b>สำรองข้อมูล (JSON)</b><p>เก็บทุกอย่างไว้กู้คืนภายหลัง</p></div><button class="btn" data-act="backup">⇩ สำรอง</button></div>
@@ -794,16 +807,25 @@ function sample(){
 }
 
 /* ---------- PDF summary ---------- */
-const LIBS={h2c:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',pdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'};
+const LIBS={h2c:'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',pdf:'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',qr:'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'};
+const SET=()=>get('settings')||{};
+function crc16(x){let c=0xFFFF;for(let i=0;i<x.length;i++){c^=x.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+const tlv=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+const ppClean=id=>String(id||'').replace(/\D/g,'');
+const ppValid=id=>{id=ppClean(id);return (id.length===10&&id[0]==='0')||id.length===13||id.length===15};
+function ppPayload(id,amt){id=ppClean(id);let acc;if(id.length===10&&id[0]==='0')acc=tlv('01','0066'+id.slice(1));else if(id.length===13)acc=tlv('02',id);else if(id.length===15)acc=tlv('03',id);else return null;
+  const p=tlv('00','01')+tlv('01',amt>0?'12':'11')+tlv('29',tlv('00','A000000677010111')+acc)+tlv('58','TH')+tlv('53','764')+(amt>0?tlv('54',(+amt).toFixed(2)):'')+'6304';return p+crc16(p)}
+const ppMask=id=>{id=ppClean(id);return id.length===10?`${id.slice(0,3)}-xxx-${id.slice(6)}`:`x-xxxx-xxxxx-${id.slice(-3,-1)}-${id.slice(-1)}`};
+function autoPay(p){if(owe(p)>0)return{amt:owe(p),label:'ยอดค้างชำระ'};if(remain(p)<=0&&price(p)>0)return{amt:price(p),label:`ต่อแพ็กเกจรอบใหม่ ${hr(p.total)} ss`};return{amt:0,label:''}}
 const libP={};
 const lib=u=>libP[u]||(libP[u]=new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{delete libP[u];no(new Error('lib'))};document.head.appendChild(x)}));
-function reportHTML(p){
+function reportHTML(p,pay){
   const u=U(p.id),tot=+p.total||0,r=remain(p),multi=members(p).length>1;
   const L=sess().filter(s=>s.packageId===p.id&&s.status!=='cancelled').sort((a,b)=>a.date.localeCompare(b.date)||String(a.time||'').localeCompare(String(b.time||'')));
   const c=cColor(p.clientId);let holes='';
   if(tot>0&&tot<=60){for(let i=0;i<Math.ceil(tot);i++){const f=Math.max(0,Math.min(1,u.used-i)),b=!f&&i<u.used+u.booked;holes+=`<span style="display:inline-block;width:22px;height:22px;border-radius:50%;margin:0 6px 6px 0;box-sizing:border-box;${f>=1?`background:${c};border:2px solid ${c}`:f>0?`background:linear-gradient(90deg,${c} 50%,#fff 50%);border:2px solid ${c}`:b?'border:2px dashed #2456d3;background:#e7eefc':'border:2px solid #d6d6d0'}"></span>`}}
   const box=(l,v,col)=>`<div style="flex:1;border:1px solid #e1e1db;border-radius:12px;padding:12px 14px"><div style="font-size:13px;color:#5b6169">${l}</div><div style="font:600 28px/1.2 Kanit,sans-serif;color:${col||'#141619'}">${v}</div></div>`;
-  const pay=price(p)?(owe(p)>0?`ค้างชำระ ${baht(owe(p))} (ชำระแล้ว ${baht(p.paid)} จาก ${baht(price(p))})`:`ชำระครบแล้ว ${baht(price(p))}`):'';
+  const payTxt=price(p)?(owe(p)>0?`ค้างชำระ ${baht(owe(p))} (ชำระแล้ว ${baht(p.paid)} จาก ${baht(price(p))})`:`ชำระครบแล้ว ${baht(price(p))}`):'';
   const rows=L.map((s,i)=>`<tr class="rr"><td style="padding:8px 6px;border-bottom:1px solid #eee;color:#5b6169">${i+1}</td><td style="padding:8px 6px;border-bottom:1px solid #eee;white-space:nowrap">${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time):''}</td>${multi?`<td style="padding:8px 6px;border-bottom:1px solid #eee">${esc(cName(s.clientId))}</td>`:''}<td style="padding:8px 6px;border-bottom:1px solid #eee;text-align:right">${hr(s.hours)}</td><td style="padding:8px 6px;border-bottom:1px solid #eee">${esc(STATUS[s.status]||'')}</td><td style="padding:8px 6px;border-bottom:1px solid #eee;color:#5b6169">${esc(s.note||'')}</td></tr>`).join('');
   return `<div style="width:794px;box-sizing:border-box;padding:44px 52px 36px;background:#fff;color:#141619;font:15px/1.5 'IBM Plex Sans Thai',sans-serif">
 <div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #d9332a;padding-bottom:14px"><span style="width:38px;height:38px;border-radius:9px;background:#d9332a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 16px Kanit,sans-serif">TT</span><div style="flex:1"><div style="font:700 18px Kanit,sans-serif">สรุปแพ็กเกจเทรน</div><div style="font-size:13px;color:#5b6169">ข้อมูล ณ ${fLong(today())}</div></div></div>
@@ -811,18 +833,20 @@ function reportHTML(p){
 <div style="color:#5b6169">${esc(pkWho(p))} · เริ่ม ${fDate(p.start)}${p.expiry?' · ใช้ได้ถึง '+fDate(p.expiry):''}${p.half?' · เทรนแยกกันนับคนละ ½ ss':''}</div>
 <div style="display:flex;gap:10px;margin:18px 0">${box('ss ทั้งหมด',hr(tot))}${box('ใช้แล้ว',hr(u.used))}${box('คงเหลือ',hr(r),r<=2?'#d9332a':'')}${u.booked?box('นัดไว้',hr(u.booked),'#2456d3'):''}</div>
 ${holes?`<div style="margin:4px 0 10px">${holes}</div><div style="font-size:12px;color:#5b6169;margin-bottom:6px">● ใช้แล้ว ◌ นัดไว้ ○ คงเหลือ · 1 วง = 1 ss</div>`:''}
-${pay?`<div style="font-size:14px;margin:8px 0 0;color:${owe(p)>0?'#a86a00':'#178a4b'}">${pay}</div>`:''}
+${payTxt?`<div style="font-size:14px;margin:8px 0 0;color:${owe(p)>0?'#a86a00':'#178a4b'}">${payTxt}</div>`:''}
+${pay&&pay.qr?`<div class="rr" style="display:flex;gap:22px;align-items:center;border:2px solid #0f3d7a;border-radius:16px;padding:18px 22px;margin:20px 0 4px"><img src="${pay.qr}" style="width:170px;height:170px;flex:none" alt=""><div style="flex:1"><div style="display:inline-block;background:#0f3d7a;color:#fff;border-radius:6px;padding:2px 10px;font:600 14px Kanit,sans-serif">พร้อมเพย์ PromptPay</div><div style="font-size:14px;color:#5b6169;margin-top:10px">${esc(pay.label)}</div><div style="font:700 36px/1.1 Kanit,sans-serif;color:#0f3d7a">${baht(pay.amt)}</div><div style="margin-top:8px;font-size:14px">${esc(SET().payName||'')}${SET().payName?' · ':''}${esc(ppMask(SET().promptpay))}</div><div style="font-size:13px;color:#5b6169;margin-top:4px">สแกนด้วยแอปธนาคารใดก็ได้ ยอดเงินกรอกไว้ให้แล้ว แล้วส่งสลิปให้เทรนเนอร์ทาง LINE</div></div></div>`:''}
 <div style="font:600 18px Kanit,sans-serif;margin:24px 0 6px">ประวัติการเทรน (${L.length} รายการ)</div>
 <table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="text-align:left;color:#5b6169;font-size:12px"><th style="padding:6px;border-bottom:2px solid #141619">#</th><th style="padding:6px;border-bottom:2px solid #141619">วันที่</th>${multi?'<th style="padding:6px;border-bottom:2px solid #141619">ผู้เทรน</th>':''}<th style="padding:6px;border-bottom:2px solid #141619;text-align:right">ss</th><th style="padding:6px;border-bottom:2px solid #141619">สถานะ</th><th style="padding:6px;border-bottom:2px solid #141619">หมายเหตุ</th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="padding:12px;color:#5b6169">ยังไม่มีรายการ</td></tr>'}</tbody></table>
 <div class="rr" style="margin-top:22px;font-size:12px;color:#8a9097;border-top:1px solid #e1e1db;padding-top:10px">สร้างจาก Training Tracker · ${fLong(today())}</div></div>`;
 }
 let pdfBusy=false;
-async function makePdf(p){
+async function makePdf(p,pay){
   if(pdfBusy)return null;pdfBusy=true;toast('กำลังสร้าง PDF…');
   const host=document.createElement('div');host.style.cssText='position:fixed;left:-12000px;top:0;z-index:-1';
   try{
     await Promise.all([lib(LIBS.h2c),lib(LIBS.pdf)]);try{await document.fonts.ready}catch{}
-    host.innerHTML=reportHTML(p);document.body.appendChild(host);const el=host.firstElementChild;
+    if(pay&&pay.amt>0&&ppValid(SET().promptpay)){await lib(LIBS.qr);const q=qrcode(0,'M');q.addData(ppPayload(SET().promptpay,pay.amt));q.make();pay={...pay,qr:q.createDataURL(8,4)}}else pay=null;
+    host.innerHTML=reportHTML(p,pay);document.body.appendChild(host);const el=host.firstElementChild;
     const SC=2,cv=await html2canvas(el,{scale:SC,backgroundColor:'#ffffff',logging:false,useCORS:true});
     const top0=el.getBoundingClientRect().top,breaks=[...el.querySelectorAll('.rr')].map(x=>Math.round((x.getBoundingClientRect().top-top0)*SC)).filter(y=>y>0);
     const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'pt',format:'a4',compress:true}),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),k=cv.width/pw,pagePx=Math.floor(ph*k);
@@ -834,8 +858,20 @@ async function makePdf(p){
   }catch(e){toast('สร้าง PDF ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่');return null}
   finally{host.remove();pdfBusy=false}
 }
-async function pdfFlow(id){
-  const p=get(id);if(!p)return;const blob=await makePdf(p);if(!blob)return;
+function pdfFlow(id){
+  const p=get(id);if(!p)return;const ap=autoPay(p),ok=ppValid(SET().promptpay);
+  if(PTOKEN||!ok&&!ap.amt)return pdfGen(p,PTOKEN&&ok?ap:null);
+  modal(`<form id="ppf"><div class="mh"><h2>สร้าง PDF สรุปแพ็กเกจ</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+${ok?`<label class="cb"><input type="checkbox" id="pp_on"${ap.amt?' checked':''}> แนบ QR พร้อมเพย์ให้ลูกค้าโอน</label>
+<div class="fg" id="pp_box" style="margin-top:10px"><label>ยอดเงิน (บาท)<input id="pp_amt" type="number" min="1" step="1" value="${ap.amt||Math.round(price(p))||''}"></label><label>รายการ<input id="pp_lab" value="${esc(ap.label||'ยอดชำระค่าเทรน')}"></label></div>
+<p class="sum" style="margin:8px 0 0">${ap.amt?(owe(p)>0?'แพ็กเกจนี้ยังค้างชำระ':'แพ็กเกจนี้ใช้ครบแล้ว ใส่ยอดต่อรอบใหม่ไว้ให้'):'แพ็กเกจยังไม่ครบและชำระแล้ว ปกติไม่ต้องแนบ QR'}</p>`
+:`<p class="sum">ยังไม่ได้ตั้งค่าพร้อมเพย์ ถ้าอยากแนบ QR ให้ลูกค้าโอน ไปที่ <b>ข้อมูล → พร้อมเพย์</b> ก่อน</p>`}
+<div class="mf"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">สร้าง PDF</button></div></form>`,'sm');
+  const sync=()=>{if($('#pp_box'))$('#pp_box').style.opacity=$('#pp_on').checked?1:.4};if($('#pp_on')){$('#pp_on').onchange=sync;sync()}
+  $('#ppf').onsubmit=e=>{e.preventDefault();const on=ok&&$('#pp_on')?.checked,amt=+($('#pp_amt')?.value||0);closeModal();pdfGen(p,on&&amt>0?{amt,label:$('#pp_lab').value.trim()||'ยอดชำระ'}:null)};
+}
+async function pdfGen(p,pay){
+  const blob=await makePdf(p,pay);if(!blob)return;
   const name=`สรุปแพ็กเกจ ${String(p.label).replace(/[\\/:*?"<>|]/g,'-')} ${today()}.pdf`;
   const file=new File([blob],name,{type:'application/pdf'});
   const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
@@ -843,7 +879,7 @@ async function pdfFlow(id){
 <p class="sum">${esc(name)} · ${Math.max(1,Math.round(blob.size/1024))} KB</p>
 <div class="mf" style="justify-content:stretch;flex-direction:column">${canShare?'<button class="btn pri" id="pdfShare" style="width:100%">แชร์ไฟล์ (LINE / แอปอื่น)</button>':''}<button class="btn${canShare?'':' pri'}" id="pdfDl" style="width:100%">ดาวน์โหลด PDF</button><button class="btn ghost" id="pdfOpen" style="width:100%">เปิดดูตัวอย่าง</button></div>
 ${canShare?'':'<p class="sum" style="margin-top:10px">บนคอมพิวเตอร์: ดาวน์โหลดแล้วลากไฟล์ไปวางในแชต LINE ของลูกค้า</p>'}`,'sm');
-  if($('#pdfShare'))$('#pdfShare').onclick=async()=>{try{await navigator.share({files:[file],title:p.label})}catch(e){if(e?.name!=='AbortError')toast('แชร์ไม่สำเร็จ ลองดาวน์โหลดแทน')}};
+  if($('#pdfShare'))$('#pdfShare').onclick=async()=>{try{await navigator.share({files:[file],title:p.label,text:pay&&pay.amt?`สรุปแพ็กเกจ ${p.label}\n${pay.label} ${baht(pay.amt)} สแกน QR พร้อมเพย์ในไฟล์ได้เลยครับ`:`สรุปแพ็กเกจ ${p.label}`})}catch(e){if(e?.name!=='AbortError')toast('แชร์ไม่สำเร็จ ลองดาวน์โหลดแทน')}};
   $('#pdfDl').onclick=()=>save(name,blob);
   $('#pdfOpen').onclick=()=>{const u=URL.createObjectURL(blob);window.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000)};
 }
@@ -880,6 +916,7 @@ function setPortal(d){
   items.set(ME,{...c,kind:'c',color:c.color||'#d9332a'});
   for(const p of d.packages||[])items.set(p.id,p);
   for(const x of d.sessions||[])items.set(x.id,x);
+  if(d.pay&&d.pay.promptpay)items.set('settings',{kind:'x',id:'settings',...d.pay});
   D=calc();
 }
 async function portalSave(patch,msg){
@@ -966,6 +1003,7 @@ const A={
   share:id=>shareModal(get(id)),
   ptab:id=>{ptab=id;renderPortal();scrollTo(0,0)},
   pdf:id=>{closeModal();pdfFlow(id)},
+  payset:()=>payForm(),
   pEdit:()=>pEditForm(),
   pDelW:id=>{const c=get(ME);ask('ลบน้ำหนัก',`ลบน้ำหนักวันที่ ${fDate(id)}?`,'ลบ',()=>portalSave({weights:(c.weights||[]).filter(w=>w.d!==id)},'ลบแล้ว'))},
   mkLink:async(id,el)=>{const c=get(id);await put({...c,portalToken:randTok(24),portalPin:''});toast('สร้างลิงก์ลูกค้าแล้ว');if(el?.dataset.p)shareModal(get(el.dataset.p))},
