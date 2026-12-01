@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#d9332a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<script>{try{const b=location.href.split('#')[0],abs=p=>new URL(p,b).href,m={name:'Training Tracker',short_name:'Training',start_url:b,scope:abs('./'),display:'standalone',background_color:'#ffffff',theme_color:'#d9332a',icons:[{src:abs('icon-192.png'),sizes:'192x192',type:'image/png'},{src:abs('icon-512.png'),sizes:'512x512',type:'image/png'}]};const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)}catch(e){}}</script>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Training Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a personal trainer: calm, dense, fast to log
+   IDEA the gym punch card: every paid hour is a hole that gets punched
+   PICTURE active packages drawn as punch cards, remaining hours large
+   COLOUR white / rubber-floor charcoal, ink, competition-plate red accent, blue for booked, green for done
+   TYPE Kanit for titles and figures + IBM Plex Sans Thai for text
+   LAYOUT top bar + tabs; today = KPI row, punch cards left, follow-ups right; stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121315);--sf:light-dark(#f4f4f1,#1b1d20);--sf2:light-dark(#ebebe6,#25282c);--ink:light-dark(#141619,#f1f1ee);--mut:light-dark(#5b6169,#a3a9b0);--line:light-dark(#e1e1db,#2e3237);--red:light-dark(#d9332a,#ff5b4d);--redl:light-dark(#fde9e7,#3a1d1b);--blue:light-dark(#2456d3,#7aa2ff);--bluel:light-dark(#e7eefc,#1b2540);--green:light-dark(#178a4b,#4cd38a);--greenl:light-dark(#e3f5ea,#16301f);--amber:light-dark(#a86a00,#f2b84b);--amberl:light-dark(#fdf1d8,#33290f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Kanit,"IBM Plex Sans Thai",sans-serif;font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.05}
+h2{font-size:20px;line-height:1.2}
+h3{font-size:17px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;padding:10px max(3vw,16px);max-width:1320px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font-family:Kanit;font-weight:700;font-size:18px;white-space:nowrap}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:15px}
+.tabs{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tabs a{flex:none;padding:9px 13px;border-radius:9px;color:var(--mut);text-decoration:none;font-weight:500;white-space:nowrap}
+.tabs a:hover{background:var(--sf)}
+.tabs a.on{background:var(--ink);color:var(--bg)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--sf)}
+.btn:focus-visible,.tabs a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--sf)}
+.btn.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.btn.danger{color:var(--red)}
+main{max-width:1320px;margin:auto;padding:22px max(3vw,16px) 90px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.head p{margin:4px 0 0;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:22px}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi span{display:block;color:var(--mut);font-size:14px}
+.kpi .num{font-size:clamp(24px,3vw,32px);line-height:1.15;white-space:nowrap}
+.kpi small{font-size:13px;color:var(--mut)}
+.up{color:var(--green)!important}.dn{color:var(--red)!important}
+.split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
+.sec{margin-bottom:26px}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.sech small{color:var(--mut);font-weight:400;font-size:15px;margin-left:6px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.pc{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg);display:flex;flex-direction:column;gap:10px;position:relative}
+.pc.low{border-color:color-mix(in srgb,var(--red) 55%,var(--line))}
+.pc.done,.pc.arch{background:var(--sf)}
+.pch{display:flex;align-items:center;gap:8px}
+.pch b{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c,#888)}
+.who{color:var(--mut);font-size:14px}
+.big{display:flex;align-items:baseline;gap:8px}
+.big .num{font-size:44px;line-height:1}
+.big span{color:var(--mut)}
+.pc.low .big .num{color:var(--red)}
+.holes{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.h{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line);background:var(--bg)}
+.h.f{background:var(--c,var(--ink));border-color:var(--c,var(--ink))}
+.h.half{background:linear-gradient(90deg,var(--c,var(--ink)) 50%,var(--bg) 50%);border-color:var(--c,var(--ink))}
+.h.bk{border:1.5px dashed var(--blue);background:var(--bluel)}
+.meter{height:10px;border-radius:6px;background:var(--sf2);overflow:hidden;display:flex}
+.meter i{display:block;height:100%;background:var(--c,var(--ink))}
+.meter i.bk{background:var(--blue);opacity:.45}
+.pcf{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pcm{font-size:14px;color:var(--mut)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--sf2);white-space:nowrap}
+.tag.r{background:var(--redl);color:var(--red)}
+.tag.a{background:var(--amberl);color:var(--amber)}
+.tag.g{background:var(--greenl);color:var(--green)}
+.tag.b{background:var(--bluel);color:var(--blue)}
+.panel{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg)}
+aside .panel+.panel{margin-top:14px}
+.fl{list-style:none;margin:0;padding:0}
+.fl li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.fl li:first-child{border-top:0}
+.fl .t{flex:1}
+.fl .t b{font-weight:600}
+.fl .t small{display:block;color:var(--mut);font-size:13px}
+.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;font-weight:700;font-family:Kanit}
+.ic.r{background:var(--redl);color:var(--red)}.ic.a{background:var(--amberl);color:var(--amber)}.ic.b{background:var(--bluel);color:var(--blue)}.ic.g{background:var(--greenl);color:var(--green)}
+.empty{color:var(--mut);padding:18px;text-align:center;border:1.5px dashed var(--line);border-radius:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap}
+td.note{color:var(--mut);font-size:14px;max-width:280px}
+tfoot td{font-weight:600;border-bottom:0}
+.acts{white-space:nowrap;text-align:right}
+.st{font-size:13px;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.st.completed{background:var(--greenl);color:var(--green)}.st.planned{background:var(--bluel);color:var(--blue)}.st.cancelled{background:var(--sf2);color:var(--mut)}.st.noshow{background:var(--amberl);color:var(--amber)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.filters label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px}
+.filters .grow{flex:1 1 220px}
+input,select,textarea{font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:42px;width:100%}
+textarea{min-height:70px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 13px;font-size:14px;min-height:36px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{color:var(--mut);font-size:14px;margin:0 0 10px}
+.cl{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:start}
+.clist{display:flex;flex-direction:column;gap:6px}
+.citem{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;width:100%}
+.citem.on{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--c)}
+.citem .t{flex:1}.citem small{display:block;color:var(--mut);font-size:13px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:Kanit;font-weight:600;color:#fff;background:var(--c);flex:none}
+.av.lg{width:56px;height:56px;font-size:22px}
+dl.info{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0}
+dl.info dt{color:var(--mut);font-size:14px}
+dl.info dd{margin:0}
+.warn{background:var(--amberl);border-radius:12px;padding:10px 12px;color:var(--ink);font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.spark{height:90px;position:relative}
+.spark svg{position:absolute;inset:0;width:100%;height:100%}
+.cols{display:flex;align-items:flex-end;gap:6px;height:220px;padding-top:24px;border-bottom:1px solid var(--line)}
+.colw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;cursor:pointer;border:0;background:none;padding:0}
+.colw b{font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap}
+.colw i{display:block;width:min(42px,100%);background:color-mix(in srgb,var(--ink) 22%,var(--bg));border-radius:6px 6px 0 0}
+.colw.on i{background:var(--red)}
+.colw.on b{color:var(--ink);font-weight:600}
+.clab{display:flex;gap:6px}
+.clab span{flex:1;text-align:center;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.hb{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) max-content;gap:10px;align-items:center;padding:6px 0}
+.hb .meter{height:14px}
+.banner{background:var(--amberl);color:var(--ink);padding:10px max(3vw,16px);font-size:14px;text-align:center}
+.fab{display:none}
+.ov{position:fixed;inset:0;background:rgb(10 12 14/.5);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow-y:auto}
+.modal{background:var(--bg);border-radius:18px;width:min(620px,100%);padding:20px;box-shadow:0 20px 60px rgb(0 0 0/.25)}
+.modal.sm{width:min(440px,100%)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fg label,.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.fg .w2{grid-column:1/-1}
+.fg .hint{font-size:13px;color:var(--mut)}
+.fg .hint.r{color:var(--red)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.mf{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.qf{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0;display:flex;flex-direction:column;gap:8px}
+.qf legend{padding:0 6px;color:var(--ink);font-size:15px;font-weight:500}
+.ql{font-size:13px;color:var(--mut)}
+.ck,.fg .ck{position:relative;display:inline-flex;flex-direction:row;gap:0}
+.ck input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.ck span{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;color:var(--ink);cursor:pointer;background:var(--bg)}
+.ck span::before{content:"";width:14px;height:14px;border:1.5px solid var(--mut);border-radius:4px;margin-right:7px;flex:none}
+.ck input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ck input:checked+span::before{background:var(--red);border-color:var(--red);box-shadow:inset 0 0 0 2px var(--ink)}
+.ck input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.qh{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;margin-top:4px;color:var(--ink);font-weight:600}
+.cb{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--ink)!important}
+.cb input{width:22px;min-height:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:60;max-width:calc(100% - 24px);box-shadow:0 8px 30px rgb(0 0 0/.25)}
+.toast button{background:none;border:0;color:var(--red);font-weight:600;padding:6px}
+.datarow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.datarow p{margin:0;font-size:14px;color:var(--mut)}
+.datarow b{display:block;color:var(--ink)}
+pre.msg{white-space:pre-wrap;background:var(--sf);border-radius:12px;padding:12px;font:14px/1.6 "IBM Plex Sans Thai",sans-serif;max-height:300px;overflow:auto}
+.sample{font-size:13px;color:var(--mut);margin:-8px 0 16px}
+body.portal .top,body.portal .fab,body.gate .fab,body.gate .tabs,body.gate #dataBtn,body.gate .addtop{display:none}
+body.portal main{max-width:640px;padding-top:0}
+.gatebox{max-width:360px;margin:12vh auto 0;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pinbox{font:600 34px/1 Kanit,sans-serif;letter-spacing:.6em;text-align:center;padding-left:.6em;min-height:64px}
+.phead{display:flex;gap:14px;align-items:center;padding:22px 0 18px}
+.phead p{margin:0;color:var(--mut)}
+.phead h1{font-size:30px}
+.pbody{display:flex;flex-direction:column;gap:16px;padding-bottom:96px}
+.pnav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:30}
+.pnav button{flex:1;max-width:160px;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--mut);font-size:12px;min-height:54px;border-radius:12px}
+.pnav button.on{color:var(--red);font-weight:600}
+.pnav svg{width:24px;height:24px}
+.pbody .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.linkbox{font-size:13px;background:var(--sf);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere;color:var(--mut)}
+@media(max-width:900px){.split,.cl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+.bar{flex-wrap:wrap;gap:8px}.tabs{order:3;flex-basis:100%}.addtop{display:none}
+.fab{display:flex;position:fixed;right:16px;bottom:18px;z-index:30;width:58px;height:58px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 8px 24px rgb(0 0 0/.25)}
+.fg{grid-template-columns:minmax(0,1fr)}
+table{font-size:14px}th,td{padding:7px 5px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right;max-width:none}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}.stack td:empty{display:none}.stack td.acts{justify-content:flex-end}.stack td.acts::before{content:none}
+.hb{grid-template-columns:minmax(70px,100px) minmax(0,1fr) max-content}
+}
+@media(prefers-reduced-motion:no-preference){.h.f.new{animation:punch .5s ease-out}@keyframes punch{0%{transform:scale(1.6);opacity:.2}100%{transform:scale(1);opacity:1}}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="bar">
+<div class="brand"><span class="mark">TT</span><span>Training Tracker</span></div>
+<nav class="tabs" id="tabs">
+<a href="#today" data-v="today">ภาพรวม</a>
+<a href="#sessions" data-v="sessions">รายการเทรน</a>
+<a href="#packages" data-v="packages">แพ็กเกจ</a>
+<a href="#clients" data-v="clients">ลูกค้า</a>
+<a href="#reports" data-v="reports">สรุปรายเดือน</a>
+</nav>
+<button class="btn ghost" data-act="data" id="dataBtn">ข้อมูล</button>
+<button class="btn pri addtop" data-act="newSession">＋ บันทึกเทรน</button>
+</div>
+<div id="banner"></div>
+</header>
+<main id="view"><p class="sum">กำลังเตรียมข้อมูลการเทรน…</p></main>
+<button class="btn pri fab" data-act="newSession" aria-label="บันทึกเทรน">＋</button>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d)};
+const addMonths=(s,n)=>{const d=new Date(s+'T00:00:00');d.setMonth(d.getMonth()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const fDate=s=>okDate(s)?new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'2-digit'}).format(new Date(s+'T00:00:00')):'—';
+const fDay=s=>okDate(s)?new Intl.DateTimeFormat('th-TH',{weekday:'short'}).format(new Date(s+'T00:00:00')):'';
+const fLong=s=>new Intl.DateTimeFormat('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(s+'T00:00:00'));
+const fMonth=k=>new Intl.DateTimeFormat('th-TH',{month:'long',year:'numeric'}).format(new Date(k+'-01T00:00:00'));
+const fMon=k=>new Intl.DateTimeFormat('th-TH',{month:'short'}).format(new Date(k+'-01T00:00:00'));
+const baht=n=>'฿'+new Intl.NumberFormat('th-TH',{maximumFractionDigits:0}).format(Math.round(n||0));
+const hr=n=>new Intl.NumberFormat('th-TH',{maximumFractionDigits:2}).format(n||0);
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const COLORS=['#d9332a','#2456d3','#178a4b','#c2410c','#7c3aed','#0e7490','#b45309','#be185d','#4d7c0f','#475569'];
+const STATUS={completed:'เสร็จสิ้น',planned:'นัดไว้',noshow:'ขาดนัด (หัก ss)',cancelled:'ยกเลิก'};
+const counts=s=>s.status==='completed'||s.status==='noshow';
+const isNone=t=>!t||/^\s*(ไม่มี|-|no|none)\s*$/i.test(t);
+
+let items=new Map(),mode='loading',col=null,view='today',selClient=null,repMonth=null,pkgFilter='active';
+let fl={q:'',client:'',status:'',from:'',to:''};
+let downloads=null,lastDeleted=null;const pending=new Map();
+
+const all=k=>[...items.values()].filter(o=>o&&o.kind===k);
+const clients=()=>all('c').sort((a,b)=>String(a.name).localeCompare(String(b.name),'th'));
+const pkgs=()=>all('p');
+const sess=()=>all('s');
+const get=id=>items.get(id);
+const cName=id=>get(id)?.name||'ไม่ทราบชื่อ';
+const cColor=id=>get(id)?.color||'#64748b';
+
+function calc(){
+  const use=new Map(),last=new Map();
+  for(const s of sess()){
+    if(s.packageId){const u=use.get(s.packageId)||{used:0,booked:0,n:0};if(counts(s)){u.used+=+s.hours||0;u.n++}else if(s.status==='planned')u.booked+=+s.hours||0;use.set(s.packageId,u)}
+    if(counts(s)&&(!last.has(s.clientId)||s.date>last.get(s.clientId)))last.set(s.clientId,s.date);
+  }
+  return{use,last};
+}
+let D=calc();
+const U=pid=>D.use.get(pid)||{used:0,booked:0,n:0};
+const remain=p=>Math.max(0,(+p.total||0)-U(p.id).used);
+const price=p=>(+p.total||0)*(+p.rate||0);
+const owe=p=>Math.max(0,price(p)-(+p.paid||0));
+const pState=p=>p.archived?'arch':remain(p)<=0?'done':'active';
+const rateOf=s=>{const p=s.packageId&&get(s.packageId);return p?(+p.rate||0):(+get(s.clientId)?.rate||0)};
+const val=s=>counts(s)?(+s.hours||0)*rateOf(s):0;
+const members=p=>[p.clientId,...(p.members||[]).filter(x=>x!==p.clientId&&get(x))];
+const inPk=(p,cid)=>members(p).includes(cid);
+const pkWho=p=>members(p).map(cName).join(' + ');
+const activePk=cid=>pkgs().filter(p=>inPk(p,cid)&&pState(p)==='active').sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+
+/* ---------- storage (Supabase RPC) ---------- */
+const CFG={url:'https://twflxpytowwohlzuckrg.supabase.co',key:'sb_publishable_cSjDUbESvgnecvl8DesWsw_2oT_9_XF'};
+const REMOTE=!CFG.url.startsWith('__');
+const PTOKEN=new URLSearchParams(location.search).get('c');
+let ADMIN=null,PIN=null,ME=null,ptab='home';
+async function rpc(fn,args){
+  const r=await fetch(`${CFG.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+CFG.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
+  if(!r.ok){const e=new Error(j?.message||t||String(r.status));e.status=r.status;throw e}
+  return j;
+}
+const LKEY='tt-tracker-v2';
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify([...items.values()]))}catch{}}
+function loadLocal(){try{const a=JSON.parse(localStorage.getItem(LKEY)||'[]');items=new Map(a.map(o=>[o.id,o]))}catch{items=new Map()}}
+async function sendDocs(list){
+  for(let i=0;i<list.length;i+=200){const chunk=list.slice(i,i+200);
+    for(let t=0;t<3;t++){try{await rpc('tt_put',{p_key:ADMIN,p_docs:chunk});break}catch(e){if(e.status===401||/not_authorized/.test(e.message)){logout();throw e}if(t===2){toast('บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง');throw e}await new Promise(r=>setTimeout(r,700+Math.random()*800))}}}
+}
+async function write(o){if(mode!=='db')return;pending.set(o.id,o);try{await sendDocs([o])}catch{}finally{if(pending.get(o.id)===o)pending.delete(o.id)}}
+async function put(o,quiet){items.set(o.id,o);D=calc();render();if(mode==='db')await write(o);else saveLocal();if(!quiet)return o}
+async function putMany(list,prog){for(const o of list)items.set(o.id,o);D=calc();render();if(mode==='db'){for(const o of list)pending.set(o.id,o);try{for(let i=0;i<list.length;i+=200){await sendDocs(list.slice(i,i+200));if(prog)prog(Math.min(i+200,list.length),list.length)}}catch{}finally{for(const o of list)if(pending.get(o.id)===o)pending.delete(o.id)}}else saveLocal()}
+async function remove(id){const o=items.get(id);items.delete(id);D=calc();render();if(mode==='db'){pending.set(id,null);try{await rpc('tt_delete',{p_key:ADMIN,p_ids:[id]})}catch{toast('ลบไม่สำเร็จ')}finally{if(pending.get(id)===null)pending.delete(id)}}else saveLocal();return o}
+function banner(t){$('#banner').innerHTML=t?`<div class="banner">${esc(t)}</div>`:''}
+async function load(){const a=await rpc('tt_list',{p_key:ADMIN});items=new Map((a||[]).map(o=>[o.id,o]));for(const[k,v]of pending){if(v)items.set(k,v);else items.delete(k)}D=calc()}
+function logout(){try{localStorage.removeItem('tt-admin')}catch{}ADMIN=null;loginScreen('รหัสผู้ดูแลไม่ถูกต้องหรือถูกเปลี่ยนแล้ว')}
+function loginScreen(err){
+  mode='login';document.body.classList.add('gate');
+  $('#view').innerHTML=`<div class="gatebox"><span class="mark" style="width:52px;height:52px;font-size:20px">TT</span><h1>Training Tracker</h1><p class="sum">สำหรับเทรนเนอร์ ใส่รหัสผู้ดูแลเพื่อเข้าใช้งาน</p>
+<form id="lf"><input id="lk" type="password" autocomplete="current-password" placeholder="รหัสผู้ดูแล" required><button class="btn pri" style="width:100%;margin-top:10px">เข้าสู่ระบบ</button></form>${err?`<p class="hint r" style="color:var(--red)">${esc(err)}</p>`:''}</div>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();ADMIN=$('#lk').value.trim();try{await load();try{localStorage.setItem('tt-admin',ADMIN)}catch{}document.body.classList.remove('gate');mode='db';route();render()}catch(x){ADMIN=null;loginScreen(/not_authorized/.test(x.message)?'รหัสไม่ถูกต้อง':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง')}};
+}
+async function boot(){
+  if(PTOKEN)return bootPortal();
+  route();
+  if(!REMOTE){mode='local';loadLocal();D=calc();render();banner('โหมดทดสอบ: ยังไม่ได้เชื่อมฐานข้อมูล ข้อมูลอยู่ในเบราว์เซอร์นี้เท่านั้น');return}
+  const m=location.hash.match(/^#k=([A-Za-z0-9_-]{20,})$/);
+  if(m){try{localStorage.setItem('tt-admin',m[1])}catch{}ADMIN=m[1];history.replaceState(null,'',location.pathname+location.search);route()}
+  if(!ADMIN){try{ADMIN=localStorage.getItem('tt-admin')}catch{}}
+  if(!ADMIN)return loginScreen();
+  try{await load();mode='db';render()}catch(e){if(/not_authorized/.test(e.message))return logout();mode='db';render();banner('เชื่อมต่อฐานข้อมูลไม่ได้ กำลังลองใหม่…')}
+  const refresh=()=>{if(mode!=='db'||document.visibilityState!=='visible'||$('#modal').innerHTML)return;load().then(()=>{banner('');render()}).catch(()=>{})};
+  setInterval(refresh,45000);document.addEventListener('visibilitychange',refresh);
+}
+
+/* ---------- small UI helpers ---------- */
+let tt=null;
+function toast(msg,undoFn){
+  clearTimeout(tt);$('#toast').innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn?'<button id="undoBtn">เลิกทำ</button>':''}</div>`;
+  if(undoFn)$('#undoBtn').onclick=()=>{$('#toast').innerHTML='';undoFn()};
+  tt=setTimeout(()=>$('#toast').innerHTML='',undoFn?6000:2800);
+}
+const closeModal=()=>{$('#modal').innerHTML=''};
+function modal(html,cls=''){$('#modal').innerHTML=`<div class="ov" data-act="ovClose"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;const f=$('#modal input:not([type=hidden]),#modal select');if(f&&matchMedia('(min-width:640px)').matches)f.focus()}
+function ask(title,text,okLabel,fn){modal(`<div class="mh"><h2>${esc(title)}</h2></div><p>${esc(text)}</p><div class="mf"><button class="btn" data-act="close">ยกเลิก</button><button class="btn pri" id="askOk">${esc(okLabel)}</button></div>`,'sm');$('#askOk').onclick=()=>{closeModal();fn()}}
+const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
+const stTag=s=>`<span class="st ${esc(s)}">${esc(STATUS[s]||s)}</span>`;
+
+/* ---------- punch card ---------- */
+function card(p,full){
+  const u=U(p.id),r=remain(p),st=pState(p),tot=+p.total||0,c=cColor(p.clientId);
+  let holes='';
+  if(tot>0&&tot<=60){let h='';const n=Math.ceil(tot);for(let i=0;i<n;i++){const f=Math.max(0,Math.min(1,u.used-i));const b=!f&&i<u.used+u.booked;h+=`<i class="h${f>=1?' f':f>0?' half':b?' bk':''}"></i>`}holes=`<div class="holes" aria-hidden="true">${h}</div>`}
+  else holes=`<div class="meter"><i style="width:${tot?Math.min(100,u.used/tot*100):0}%"></i><i class="bk" style="width:${tot?Math.min(100,u.booked/tot*100):0}%"></i></div>`;
+  const tags=[];
+  if(st==='arch')tags.push('<span class="tag">ซ่อนแล้ว</span>');else if(st==='done')tags.push('<span class="tag g">ใช้ครบแล้ว</span>');else if(r<=2)tags.push('<span class="tag r">ใกล้หมด</span>');
+  if(u.used>tot)tags.push(`<span class="tag r">ใช้เกิน ${hr(u.used-tot)} ss</span>`);
+  if(!(+p.rate)&&full)tags.push('<span class="tag a">ยังไม่ใส่ราคา</span>');
+  if(p.half)tags.push('<span class="tag b">แยกกัน = คนละ ½ ss</span>');
+  if(owe(p)>0)tags.push(`<span class="tag a">ค้างชำระ ${baht(owe(p))}</span>`);
+  if(p.expiry&&st==='active'){const d=diff(today(),p.expiry);if(d<0)tags.push('<span class="tag r">หมดอายุแล้ว</span>');else if(d<=21)tags.push(`<span class="tag a">หมดอายุใน ${d} วัน</span>`)}
+  if(u.booked)tags.push(`<span class="tag b">นัดไว้ ${hr(u.booked)} ss</span>`);
+  return `<article class="pc ${st}${st==='active'&&r<=2?' low':''}" style="--c:${esc(c)}">
+<div class="pch"><span class="dot"></span><b title="${esc(p.label)}">${esc(p.label)}</b><span class="who">${esc(pkWho(p))}</span></div>
+<div class="big"><span class="num">${hr(r)}</span><span>ss คงเหลือ</span></div>
+${holes}
+<div class="pcm">ใช้แล้ว ${hr(u.used)} จาก ${hr(tot)} ss · ${u.n} ครั้ง · เริ่ม ${fDate(p.start)}${full&&p.rate?` · ${baht(p.rate)}/ss`:''}</div>
+${tags.length?`<div class="pcf">${tags.join('')}</div>`:''}
+${PTOKEN?'':`<div class="pcf">${st==='active'?`${p.half&&members(p).length>1?`<button class="btn sm pri" data-act="quickBoth" data-id="${esc(p.id)}">✓ มาพร้อมกัน 1 ss</button>${members(p).map(m=>`<button class="btn sm" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}" data-h="0.5">✓ ${esc(cName(m))} ½ ss</button>`).join('')}`:members(p).length>1?members(p).map(m=>`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}">✓ ${esc(cName(m))} วันนี้ 1 ss</button>`).join(''):`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}">✓ เทรนวันนี้ 1 ss</button>`}<button class="btn sm" data-act="logPk" data-id="${esc(p.id)}">บันทึกแบบละเอียด</button>`:''}
+${full?`<button class="btn sm ghost" data-act="editPk" data-id="${esc(p.id)}">แก้ไข</button><button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button>${st!=='active'?`<button class="btn sm ghost" data-act="renew" data-id="${esc(p.id)}">ต่อแพ็กเกจ</button>`:''}${u.used>tot?`<button class="btn sm danger" data-act="split" data-id="${esc(p.id)}">แยกเป็นรอบ</button>`:''}<button class="btn sm ghost" data-act="arch" data-id="${esc(p.id)}">${p.archived?'นำกลับมาแสดง':'ซ่อน'}</button>`:`<button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button>`}</div>`}
+</article>`;
+}
+
+/* ---------- views ---------- */
+function monthAgg(){
+  const m=new Map();
+  for(const s of sess()){if(!okDate(s.date))continue;const k=s.date.slice(0,7);const a=m.get(k)||{key:k,hours:0,rev:0,n:0,cancel:0,noshow:0,planned:0,cl:new Map()};
+    if(counts(s)){a.hours+=+s.hours||0;a.rev+=val(s);a.n++;const c=a.cl.get(s.clientId)||{hours:0,rev:0,n:0};c.hours+=+s.hours||0;c.rev+=val(s);c.n++;a.cl.set(s.clientId,c)}
+    if(s.status==='cancelled')a.cancel++;if(s.status==='noshow')a.noshow++;if(s.status==='planned')a.planned++;m.set(k,a)}
+  return m;
+}
+const prevKey=k=>{const d=new Date(k+'-01T00:00:00');d.setMonth(d.getMonth()-1);return ymd(d).slice(0,7)};
+function followUps(){
+  const t=today(),out=[];
+  for(const p of pkgs()){if(p.archived)continue;const r=remain(p),st=pState(p),nm=pkWho(p);
+    if(st==='done')out.push({k:'r',i:'0',t:`${nm} ใช้แพ็กเกจครบแล้ว`,s:`${p.label} · เสนอต่อแพ็กเกจหรือซ่อนไว้`,a:'renew',id:p.id,b:'ต่อแพ็กเกจ'});
+    else if(r<=2)out.push({k:'r',i:hr(r),t:`${nm} เหลือ ${hr(r)} ss`,s:`${p.label} · ถึงเวลาคุยเรื่องต่อแพ็กเกจ`,a:'renew',id:p.id,b:'ต่อแพ็กเกจ'});
+    if(st==='active'&&p.expiry){const d=diff(t,p.expiry);if(d<=21)out.push({k:d<0?'r':'a',i:'⏱',t:d<0?`${nm} แพ็กเกจหมดอายุแล้ว`:`${nm} แพ็กเกจหมดอายุใน ${d} วัน`,s:`ยังเหลือ ${hr(r)} ss · หมดอายุ ${fDate(p.expiry)}`,a:'editPk',id:p.id,b:'แก้ไข'})}
+    if(owe(p)>0)out.push({k:'a',i:'฿',t:`${nm} ค้างชำระ ${baht(owe(p))}`,s:`${p.label} · ชำระแล้ว ${baht(p.paid)} จาก ${baht(price(p))}`,a:'paid',id:p.id,b:'รับชำระครบ'});
+  }
+  for(const c of clients()){if(c.status==='paused')continue;const l=D.last.get(c.id);const hasPk=activePk(c.id).length>0;if(hasPk&&l&&diff(l,t)>=14)out.push({k:'b',i:'?',t:`${c.name} ไม่ได้เทรนมา ${diff(l,t)} วัน`,s:`ครั้งล่าสุด ${fDate(l)} · ยังมี ss เหลือ`,a:'openClient',id:c.id,b:'ดูลูกค้า'})}
+  const iss=issues().length;if(iss)out.push({k:'a',i:'!',t:`ข้อมูลที่ควรตรวจ ${iss} จุด`,s:'แพ็กเกจใช้เกิน ราคาที่ยังไม่ใส่ หรือรายการที่อาจซ้ำ',a:'check',id:'',b:'ตรวจ'});
+  const ord={r:0,a:1,b:2};return out.sort((a,b)=>ord[a.k]-ord[b.k]);
+}
+function vToday(){
+  const t=today(),mk=t.slice(0,7),M=monthAgg(),cur=M.get(mk)||{hours:0,rev:0,n:0},pk=prevKey(mk),dd=t.slice(8);
+  const prevTD=sess().filter(s=>counts(s)&&s.date.startsWith(pk)&&s.date.slice(8)<=dd).reduce((a,s)=>a+val(s),0);
+  const ch=prevTD?(cur.rev-prevTD)/prevTD*100:null;
+  const act=pkgs().filter(p=>pState(p)==='active').sort((a,b)=>remain(a)-remain(b));
+  const activeCl=new Set(sess().filter(s=>counts(s)&&diff(s.date,t)<=30&&diff(s.date,t)>=0).map(s=>s.clientId)).size;
+  const oweAll=pkgs().filter(p=>!p.archived).reduce((a,p)=>a+owe(p),0);
+  const fu=followUps();
+  const plans=sess().filter(s=>s.status==='planned').sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+  const late=plans.filter(s=>s.date<t),next=plans.filter(s=>s.date>=t).slice(0,6);
+  const recent=sess().sort((a,b)=>b.date.localeCompare(a.date)||String(b.created||'').localeCompare(String(a.created||''))).slice(0,8);
+  if(!items.size)return emptyState();
+  return `<div class="head"><div><h1>ภาพรวมการเทรน</h1><p>${fLong(t)}</p></div></div>
+<div class="kpis">
+<div class="kpi"><span>ss ที่เทรนเดือนนี้</span><div class="num">${hr(cur.hours)}</div><small>${cur.n} ครั้ง</small></div>
+<div class="kpi"><span>รายได้เดือนนี้</span><div class="num">${baht(cur.rev)}</div><small class="${ch===null?'':ch>=0?'up':'dn'}">${ch===null?`เดือนก่อนทั้งเดือน ${baht(M.get(pk)?.rev)}`:`${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(0)}% เทียบช่วงเดียวกันเดือนก่อน`}</small></div>
+<div class="kpi"><span>ลูกค้าที่เทรนใน 30 วัน</span><div class="num">${activeCl}</div><small>จากทั้งหมด ${clients().length} ราย</small></div>
+<div class="kpi"><span>ยอดค้างชำระ</span><div class="num${oweAll?' dn':''}">${baht(oweAll)}</div><small>${act.length} แพ็กเกจที่ใช้งาน</small></div>
+</div>
+<div class="split">
+<section class="sec"><div class="sech"><h2>แพ็กเกจที่ใช้งาน<small>${act.length}</small></h2><button class="btn sm" data-act="newPk">＋ แพ็กเกจใหม่</button></div>
+${act.length?`<div class="cards">${act.map(p=>card(p)).join('')}</div>`:'<div class="empty">ยังไม่มีแพ็กเกจที่ใช้งานอยู่</div>'}</section>
+<aside>
+<div class="panel"><div class="sech"><h2>ต้องติดตาม<small>${fu.length}</small></h2></div>
+${fu.length?`<ul class="fl">${fu.slice(0,8).map(f=>`<li><span class="ic ${f.k}">${esc(f.i)}</span><span class="t"><b>${esc(f.t)}</b><small>${esc(f.s)}</small></span><button class="btn sm" data-act="${f.a}" data-id="${esc(f.id)}">${esc(f.b)}</button></li>`).join('')}</ul>`:'<p class="sum">ไม่มีเรื่องค้าง ทุกแพ็กเกจเรียบร้อย</p>'}</div>
+<div class="panel"><div class="sech"><h2>นัดหมาย</h2><button class="btn sm" data-act="newPlan">＋ นัดใหม่</button></div>
+${late.length||next.length?`<ul class="fl">${late.map(s=>planRow(s,true)).join('')}${next.map(s=>planRow(s)).join('')}</ul>`:'<p class="sum">ยังไม่มีนัดที่จะถึง</p>'}</div>
+</aside></div>
+<section class="sec"><div class="sech"><h2>บันทึกล่าสุด</h2><a class="btn sm ghost" href="#sessions">ดูทั้งหมด →</a></div>${table(recent)}</section>`;
+}
+function planRow(s,late){return `<li><span class="ic ${late?'r':'b'}">${late?'!':esc(String(+s.date.slice(8)))}</span><span class="t"><b>${esc(cName(s.clientId))}</b><small>${late?'ยังไม่ปิดนัด · ':''}${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time)+' น.':''} · ${hr(s.hours)} ss</small></span><button class="btn sm ok" data-act="done" data-id="${esc(s.id)}">✓ เสร็จ</button><button class="btn sm ghost" data-act="editS" data-id="${esc(s.id)}" aria-label="แก้ไข">แก้ไข</button></li>`}
+function table(list,foot){
+  if(!list.length)return '<div class="empty">ไม่พบรายการ</div>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>วันที่</th><th>ลูกค้า</th><th class="n">ss</th><th>แพ็กเกจ</th><th>สถานะ</th><th class="n">มูลค่า</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
+${list.map(s=>`<tr><td class="d" data-l="วันที่">${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time):''}</td><td data-l="ลูกค้า"><span class="dot" style="--c:${esc(cColor(s.clientId))};display:inline-block;margin-right:6px"></span>${esc(cName(s.clientId))}</td><td class="n" data-l="ss">${hr(s.hours)}</td><td data-l="แพ็กเกจ">${esc(get(s.packageId)?.label||'ไม่ผูกแพ็กเกจ')}</td><td data-l="สถานะ">${stTag(s.status)}</td><td class="n" data-l="มูลค่า">${counts(s)?baht(val(s)):'—'}</td><td class="note" data-l="หมายเหตุ">${esc(s.note||'')}</td><td class="acts">${s.status==='planned'?`<button class="btn sm ok" data-act="done" data-id="${esc(s.id)}">✓ เสร็จ</button>`:''}<button class="btn sm ghost" data-act="editS" data-id="${esc(s.id)}">แก้ไข</button><button class="btn sm ghost danger" data-act="delS" data-id="${esc(s.id)}">ลบ</button></td></tr>`).join('')}</tbody>${foot||''}</table></div>`;
+}
+function filtered(){
+  const q=fl.q.trim().toLowerCase();
+  return sess().filter(s=>(!fl.client||s.clientId===fl.client)&&(!fl.status||s.status===fl.status)&&(!fl.from||s.date>=fl.from)&&(!fl.to||s.date<=fl.to)&&(!q||`${cName(s.clientId)} ${s.note||''} ${get(s.packageId)?.label||''}`.toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||String(b.time||'').localeCompare(String(a.time||'')));
+}
+function vSessions(){
+  const L=filtered(),h=L.filter(counts).reduce((a,s)=>a+(+s.hours||0),0),v=L.reduce((a,s)=>a+val(s),0);
+  const any=fl.q||fl.client||fl.status||fl.from||fl.to;
+  return `<div class="head"><div><h1>รายการเทรนทั้งหมด</h1><p>${sess().length} รายการที่บันทึกไว้</p></div><button class="btn" data-act="exportList">⇩ ส่งออก Excel</button></div>
+<div class="filters"><label class="grow">ค้นหา<input id="fq" type="search" value="${esc(fl.q)}" placeholder="ชื่อลูกค้า แพ็กเกจ หรือหมายเหตุ"></label>
+<label>ลูกค้า<select id="fc">${opt('','ทุกคน')}${clients().map(c=>opt(c.id,c.name,fl.client===c.id)).join('')}</select></label>
+<label>สถานะ<select id="fs">${opt('','ทุกสถานะ')}${Object.entries(STATUS).map(([k,l])=>opt(k,l,fl.status===k)).join('')}</select></label>
+<label>ตั้งแต่<input id="ff" type="date" value="${esc(fl.from)}"></label><label>ถึง<input id="ft" type="date" value="${esc(fl.to)}"></label>
+${any?'<button class="btn ghost" data-act="clearF">ล้างตัวกรอง</button>':''}</div>
+<p class="sum" id="fsum">พบ ${L.length} รายการ · นับ ss ได้ ${hr(h)} ss · มูลค่า ${baht(v)}</p>
+<div id="tbl">${table(L)}</div>`;
+}
+function vPackages(){
+  const P=pkgs(),n={active:0,done:0,arch:0};P.forEach(p=>n[pState(p)]++);
+  const L=P.filter(p=>pkgFilter==='all'||pState(p)===pkgFilter).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  return `<div class="head"><div><h1>แพ็กเกจลูกค้า</h1><p>ss ที่ใช้ นัดไว้ และคงเหลือของแต่ละแพ็กเกจ · วงกลม 1 วง = 1 ss</p></div><button class="btn pri" data-act="newPk">＋ สร้างแพ็กเกจ</button></div>
+${n.done?`<div class="warn" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1">มี ${n.done} แพ็กเกจที่ใช้ครบแล้ว ซ่อนไว้เพื่อให้หน้านี้เหลือเฉพาะที่ใช้งาน ประวัติยังอยู่ครบและนับในสรุปรายเดือน</span><button class="btn sm" data-act="hideDone">ซ่อนทั้งหมด ${n.done} แพ็กเกจ</button></div>`:''}
+<div class="chips" style="margin-bottom:16px">${[['active','กำลังใช้งาน'],['done','ใช้ครบแล้ว'],['arch','ซ่อนไว้'],['all','ทั้งหมด']].map(([k,l])=>`<button class="chip${pkgFilter===k?' on':''}" data-act="pkf" data-id="${k}">${l} ${k==='all'?P.length:n[k]}</button>`).join('')}</div>
+${L.length?`<div class="cards">${L.map(p=>card(p,true)).join('')}</div>`:'<div class="empty">ไม่มีแพ็กเกจในกลุ่มนี้</div>'}`;
+}
+function vClients(){
+  const C=clients();if(!selClient||!get(selClient))selClient=C[0]?.id||null;
+  const c=selClient&&get(selClient);
+  const list=C.map(x=>{const r=activePk(x.id).reduce((a,p)=>a+remain(p),0),l=D.last.get(x.id);return `<button class="citem${x.id===selClient?' on':''}" style="--c:${esc(x.color)}" data-act="openClient" data-id="${esc(x.id)}"><span class="av">${esc(String(x.name).slice(0,1))}</span><span class="t"><b>${esc(x.name)}</b><small>${r?`เหลือ ${hr(r)} ss`:'ไม่มีแพ็กเกจที่ใช้งาน'}${l?` · ล่าสุด ${fDate(l)}`:''}${x.status==='paused'?' · พักการเทรน':''}</small></span></button>`}).join('');
+  return `<div class="head"><div><h1>ข้อมูลลูกค้า</h1><p>${C.length} รายชื่อ · ประวัติ สุขภาพ น้ำหนัก และแพ็กเกจ</p></div><button class="btn pri" data-act="newClient">＋ ลูกค้าใหม่</button></div>
+<div class="cl"><div class="clist">${list||'<div class="empty">ยังไม่มีลูกค้า</div>'}</div><div id="cdetail" style="--c:${esc(c?.color||'#64748b')}">${c?clientDetail(c):''}</div></div>`;
+}
+function clientDetail(c){
+  const P=pkgs().filter(p=>inPk(p,c.id)).sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+  const S=sess().filter(s=>s.clientId===c.id).sort((a,b)=>b.date.localeCompare(a.date));
+  const tot=S.filter(counts).reduce((a,s)=>a+(+s.hours||0),0),rev=S.reduce((a,s)=>a+val(s),0);
+  const W=(c.weights||[]).filter(w=>okDate(w.d)&&+w.kg).sort((a,b)=>a.d.localeCompare(b.d));
+  const flags=[!isNone(c.medical)&&'โรคประจำตัว: '+c.medical,!isNone(c.injuries)&&'อาการบาดเจ็บ: '+c.injuries,!isNone(c.meds)&&'ยา/ข้อจำกัด: '+c.meds].filter(Boolean);
+  const wch=W.length>1?(+W[W.length-1].kg)-(+W[0].kg):null;
+  return `<div class="panel" style="--c:${esc(c.color)}"><div class="pch" style="gap:14px;flex-wrap:wrap"><span class="av lg">${esc(String(c.name).slice(0,1))}</span><div style="flex:1"><h2>${esc(c.name)}</h2><span class="who">${c.nickname?'ชื่อเล่น '+esc(c.nickname)+' · ':''}${esc(c.phone||c.contact||'ยังไม่มีช่องทางติดต่อ')}${c.status==='paused'?' · พักการเทรน':''}</span></div>
+<button class="btn sm" data-act="editClient" data-id="${esc(c.id)}">แก้ไข</button><button class="btn sm" data-act="newPkFor" data-id="${esc(c.id)}">＋ แพ็กเกจ</button><button class="btn sm pri" data-act="logClient" data-id="${esc(c.id)}">＋ บันทึกเทรน</button></div>
+<div class="kpis" style="margin:14px 0 0"><div class="kpi"><span>ss สะสม</span><div class="num">${hr(tot)}</div></div><div class="kpi"><span>มูลค่าสะสม</span><div class="num">${baht(rev)}</div></div><div class="kpi"><span>ราคาเริ่มต้น/ss</span><div class="num">${baht(c.rate)}</div></div></div></div>
+${portalPanel(c)}
+<div class="g2" style="margin-top:14px">
+<div class="panel"><h3>สุขภาพและเป้าหมาย</h3>${flags.length?`<div class="warn" style="margin:10px 0">⚠ ${flags.map(esc).join('<br>')}</div>`:''}
+<dl class="info" style="margin-top:10px"><dt>เป้าหมาย</dt><dd>${esc(c.goal||'ยังไม่ระบุ')}</dd><dt>ประสบการณ์</dt><dd>${esc(c.history||'—')}</dd><dt>เวลาที่สะดวก</dt><dd>${esc(c.availability||'—')}</dd><dt>โรคประจำตัว</dt><dd>${esc(c.medical||'—')}</dd><dt>บาดเจ็บ</dt><dd>${esc(c.injuries||'—')}</dd><dt>ยา</dt><dd>${esc(c.meds||'—')}</dd><dt>ยืนยันข้อมูล</dt><dd>${c.healthOk?'✓ ลูกค้ายืนยันแล้ว':'ยังไม่ยืนยัน'}</dd>${c.note?`<dt>หมายเหตุ</dt><dd>${esc(c.note)}</dd>`:''}</dl></div>
+<div class="panel"><div class="sech"><h3>น้ำหนักตัว</h3><button class="btn sm" data-act="addW" data-id="${esc(c.id)}">＋ ชั่งใหม่</button></div>
+${W.length?`<div class="big"><span class="num">${hr(W[W.length-1].kg)}</span><span>กก. · ${fDate(W[W.length-1].d)}</span></div>${wch!==null?`<p class="sum" style="margin:4px 0">${wch<=0?'▼':'▲'} ${hr(Math.abs(wch))} กก. ตั้งแต่ ${fDate(W[0].d)}</p>`:''}${W.length>1?'<div class="spark" id="spark"></div>':''}
+<ul class="fl" style="margin-top:6px">${W.slice().reverse().slice(0,5).map(w=>`<li><span class="t">${fDate(w.d)}</span><b>${hr(w.kg)} กก.</b><button class="btn sm ghost danger" data-act="delW" data-id="${esc(c.id)}" data-d="${esc(w.d)}">ลบ</button></li>`).join('')}</ul>`:'<p class="sum">ยังไม่ได้บันทึกน้ำหนัก</p>'}</div></div>
+<section class="sec" style="margin-top:18px"><div class="sech"><h2>แพ็กเกจ<small>${P.length}</small></h2></div>${P.length?`<div class="cards">${P.map(p=>card(p,true)).join('')}</div>`:'<div class="empty">ยังไม่มีแพ็กเกจ</div>'}</section>
+<section class="sec"><div class="sech"><h2>ประวัติการเทรน<small>${S.length}</small></h2></div>${table(S.slice(0,30))}</section>`;
+}
+function drawSpark(){
+  const el=$('#spark');if(!el)return;const c=get(PTOKEN?ME:selClient);const W=(c?.weights||[]).filter(w=>okDate(w.d)&&+w.kg).sort((a,b)=>a.d.localeCompare(b.d));if(W.length<2)return;
+  const w=el.clientWidth,h=el.clientHeight,ks=W.map(x=>+x.kg),mn=Math.min(...ks),mx=Math.max(...ks),sp=mx-mn||1,pd=8;
+  const pts=W.map((x,i)=>[pd+i*(w-2*pd)/(W.length-1),pd+(1-(+x.kg-mn)/sp)*(h-2*pd)]);
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--bg)" stroke="var(--c)" stroke-width="2"/>`).join('')}</svg>`;
+}
+function vReports(){
+  const M=monthAgg(),t=today().slice(0,7);if(!M.has(t))M.set(t,{key:t,hours:0,rev:0,n:0,cancel:0,noshow:0,planned:0,cl:new Map()});
+  const keys=[...M.keys()].sort();const k=repMonth&&M.has(repMonth)?repMonth:(M.get(t).n||keys.length<2?t:keys[keys.length-2]);const a=M.get(k),p=M.get(prevKey(k));
+  const isCur=k===t,dd=today().slice(8),pr=isCur?sess().filter(s=>counts(s)&&s.date.startsWith(prevKey(k))&&s.date.slice(8)<=dd).reduce((x,s)=>x+val(s),0):(p?.rev||0);
+  const ch=pr?(a.rev-pr)/pr*100:null;
+  const last12=keys.slice(-12),mxH=Math.max(1,...last12.map(x=>M.get(x).hours));
+  const cl=[...a.cl.entries()].sort((x,y)=>y[1].rev-x[1].rev),mxC=Math.max(1,...cl.map(x=>x[1].hours));
+  const allH=[...M.values()].reduce((s,x)=>s+x.hours,0),allR=[...M.values()].reduce((s,x)=>s+x.rev,0);
+  return `<div class="head"><div><h1>สรุป${esc(fMonth(k))}</h1><p>นับเฉพาะรายการ “เสร็จสิ้น” และ “ขาดนัด” · ราคาคิดตามแพ็กเกจของแต่ละครั้ง</p></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="rm" aria-label="เลือกเดือน" style="width:auto">${keys.slice().reverse().map(x=>opt(x,fMonth(x),x===k)).join('')}</select><button class="btn" data-act="exportMonth" data-id="${esc(k)}">⇩ ส่งออกเดือนนี้</button></div></div>
+<div class="kpis"><div class="kpi"><span>รายได้</span><div class="num">${baht(a.rev)}</div><small class="${ch===null?'':ch>=0?'up':'dn'}">${ch===null?'ไม่มีเดือนก่อนให้เทียบ':`${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(1)}% ${isCur?'เทียบช่วงเดียวกันเดือนก่อน':'จากเดือนก่อน'}`}</small></div>
+<div class="kpi"><span>ss ที่เทรน</span><div class="num">${hr(a.hours)}</div><small>${a.n} ครั้ง · ${a.cl.size} ลูกค้า</small></div>
+<div class="kpi"><span>ยกเลิก / ขาดนัด</span><div class="num">${a.cancel} / ${a.noshow}</div><small>${a.planned?`ยังมีนัดค้าง ${a.planned} รายการ`:'ไม่มีนัดค้าง'}</small></div>
+<div class="kpi"><span>รายได้สะสมทั้งหมด</span><div class="num">${baht(allR)}</div><small>${hr(allH)} ss · ${keys.length} เดือน</small></div></div>
+<div class="split"><section class="panel"><div class="sech"><h2>ss ที่เทรน 12 เดือนล่าสุด</h2><small class="sum" style="margin:0">แตะแท่งเพื่อดูเดือนนั้น</small></div>
+<div class="cols">${last12.map(x=>{const m=M.get(x);return `<button class="colw${x===k?' on':''}" data-act="pickM" data-id="${esc(x)}" aria-label="${esc(fMonth(x))}"><b>${hr(m.hours)}</b><i style="height:${Math.max(2,m.hours/mxH*100*.86)}%"></i></button>`}).join('')}</div>
+<div class="clab">${last12.map(x=>`<span>${esc(fMon(x))}</span>`).join('')}</div></section>
+<section class="panel"><h2 style="margin-bottom:10px">แยกตามลูกค้า</h2>${cl.length?cl.map(([id,v])=>`<div class="hb" style="--c:${esc(cColor(id))}"><span>${esc(cName(id))}</span><div class="meter"><i style="width:${v.hours/mxC*100}%"></i></div><span class="n">${hr(v.hours)} ss · <b>${baht(v.rev)}</b></span></div>`).join(''):'<p class="sum">ยังไม่มีรายการในเดือนนี้</p>'}</section></div>
+<section class="sec" style="margin-top:22px"><h2 style="margin-bottom:10px">ทุกเดือน</h2><div class="scroll"><table><thead><tr><th>เดือน</th><th class="n">ครั้ง</th><th class="n">ss</th><th class="n">ยกเลิก</th><th class="n">ขาดนัด</th><th class="n">รายได้</th></tr></thead><tbody>
+${keys.slice().reverse().map(x=>{const m=M.get(x);return `<tr><td>${esc(fMonth(x))}</td><td class="n">${m.n}</td><td class="n">${hr(m.hours)}</td><td class="n">${m.cancel}</td><td class="n">${m.noshow}</td><td class="n"><b>${baht(m.rev)}</b></td></tr>`}).join('')}</tbody>
+<tfoot><tr><td>รวม</td><td class="n">${[...M.values()].reduce((s,x)=>s+x.n,0)}</td><td class="n">${hr(allH)}</td><td class="n"></td><td class="n"></td><td class="n">${baht(allR)}</td></tr></tfoot></table></div></section>`;
+}
+function emptyState(){
+  return `<div class="head"><div><h1>เริ่มบันทึกการเทรน</h1><p>เพิ่มลูกค้าและแพ็กเกจแรก หรือนำข้อมูลจากไฟล์ Excel ของเว็บเดิมเข้ามา</p></div></div>
+<div class="g2"><div class="panel"><h3>เริ่มจากศูนย์</h3><p class="sum">สร้างลูกค้าพร้อมแพ็กเกจ ss ในขั้นตอนเดียว</p><button class="btn pri" data-act="newPk">＋ สร้างลูกค้าและแพ็กเกจ</button></div>
+<div class="panel"><h3>ย้ายข้อมูลจากเว็บเดิม</h3><p class="sum">ใช้ไฟล์ “ส่งออก Excel” จากเว็บเดิม ระบบจะสร้างลูกค้า แพ็กเกจ และรายการเทรนให้</p><button class="btn" data-act="importX">⇧ นำเข้าไฟล์ Excel</button></div>
+<div class="panel"><h3>ลองดูก่อน</h3><p class="sum">ใส่ข้อมูลตัวอย่าง 3 ลูกค้า แล้วลบทิ้งได้ภายหลังในเมนู “ข้อมูล”</p><button class="btn" data-act="sample">ใช้ข้อมูลตัวอย่าง</button></div></div>`;
+}
+
+/* ---------- render & routing ---------- */
+function route(){const h=location.hash.slice(1);view=['today','sessions','packages','clients','reports'].includes(h)?h:'today'}
+function render(){
+  if(PTOKEN)return renderPortal();
+  if(mode==='login')return;
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  if(mode==='loading'){$('#view').innerHTML='<p class="sum">กำลังเตรียมข้อมูลการเทรน…</p>';return}
+  const ae=document.activeElement,aid=ae&&ae.id,pos=aid&&ae.selectionStart;
+  $('#view').innerHTML=view==='sessions'?vSessions():view==='packages'?vPackages():view==='clients'?vClients():view==='reports'?vReports():vToday();
+  if(aid){const n=document.getElementById(aid);if(n&&n.closest('#view')){n.focus();try{if(pos!=null)n.setSelectionRange(pos,pos)}catch{}}}
+  if(view==='clients')drawSpark();
+}
+addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
+const sparkRO=new ResizeObserver(()=>{if(view==='clients')drawSpark()});sparkRO.observe(document.body);
+
+/* ---------- forms ---------- */
+function sessionForm(s){
+  const C=clients();if(!C.length){toast('เพิ่มลูกค้าก่อน');return pkgForm({})}
+  const isNew=!s.id;s={date:today(),hours:1,status:'completed',...s};if(!s.clientId){const w=C.filter(c=>activePk(c.id).length).sort((x,y)=>String(D.last.get(y.id)||'').localeCompare(String(D.last.get(x.id)||'')));s.clientId=(w[0]||C[0]).id}
+  if(isNew&&s.packageId===undefined)s.packageId=activePk(s.clientId)[0]?.id||'';
+  modal(`<form id="sf"><div class="mh"><h2>${isNew?(s.status==='planned'?'นัดเทรนใหม่':'บันทึกการเทรน'):'แก้ไขรายการเทรน'}</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<div class="fg"><label>ลูกค้า<select id="s_c">${C.map(c=>opt(c.id,c.name,c.id===s.clientId)).join('')}</select></label>
+<label>แพ็กเกจ<select id="s_p"></select></label>
+<label>วันที่<input id="s_d" type="date" required value="${esc(s.date)}"></label>
+<label>เวลา (ถ้ามี)<input id="s_t" type="time" value="${esc(s.time||'')}"></label>
+<div class="fld w2">จำนวน ss<div class="seg">${[0.5,1,1.5,2].map(h=>`<button type="button" class="chip${+s.hours===h?' on':''}" data-h="${h}">${hr(h)} ss</button>`).join('')}<input id="s_h" type="number" min="0.25" step="0.25" inputmode="decimal" value="${esc(s.hours)}" style="width:100px" aria-label="ss"></div><span class="hint" id="s_hint"></span></div>
+<div class="fld w2">สถานะ<div class="seg" id="s_st">${Object.entries(STATUS).map(([k,l])=>`<button type="button" class="chip${s.status===k?' on':''}" data-st="${k}">${l}</button>`).join('')}</div></div>
+${isNew?'<label class="cb w2" id="s_togw" style="display:none"><input type="checkbox" id="s_tog"> เทรนพร้อมกันทั้งคู่ (บันทึกให้ทุกคนในแพ็กเกจ คนละ ½ = 1 ss)</label>':''}
+<label class="w2">หมายเหตุ / สิ่งที่ฝึก<textarea id="s_n" rows="2" placeholder="เช่น Squat 3x10 @40kg, เน้นหลังล่าง">${esc(s.note||'')}</textarea></label></div>
+<div class="mf">${isNew?'':`<button type="button" class="btn danger" data-act="delS" data-id="${esc(s.id)}" style="margin-right:auto">ลบ</button>`}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`);
+  let st=s.status;
+  const fillP=keep=>{const cid=$('#s_c').value,cur=keep?s.packageId:'';const L=pkgs().filter(p=>inPk(p,cid)&&(pState(p)==='active'||p.id===cur));const def=keep?cur:(activePk(cid)[0]?.id||'');
+    $('#s_p').innerHTML=opt('','ไม่ผูกแพ็กเกจ (คิดราคาเริ่มต้นของลูกค้า)',!def)+L.map(p=>opt(p.id,`${p.label} — เหลือ ${hr(remain(p))} ss`,p.id===def)).join('');hint()};
+  let lastHalf=null;
+  const halfUI=()=>{const p=get($('#s_p').value),hf=!!(p&&p.half&&members(p).length>1);if($('#s_togw'))$('#s_togw').style.display=hf?'':'none';if(isNew&&hf!==lastHalf&&lastHalf!==null||isNew&&hf&&lastHalf===null&&+$('#s_h').value===1){$('#s_h').value=hf?0.5:1;document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===+$('#s_h').value))}lastHalf=hf};
+  const hint=()=>{halfUI();const p=get($('#s_p').value),h=+$('#s_h').value||0;let t='';if(p){const own=!isNew&&s.packageId===p.id&&counts(s)?+s.hours:0;const r=remain(p)+own;t=(st==='completed'||st==='noshow')&&h>r?`เกิน ss คงเหลือ (${hr(r)} ss) — ควรต่อแพ็กเกจ`:`หลังบันทึกจะเหลือ ${hr(Math.max(0,r-((st==='completed'||st==='noshow')?h:0)))} ss · ${baht(p.rate)}/ss`;$('#s_hint').className='hint'+(h>r&&(st==='completed'||st==='noshow')?' r':'')}$('#s_hint').textContent=t};
+  fillP(true);
+  $('#s_c').onchange=()=>fillP(false);$('#s_p').onchange=hint;$('#s_h').oninput=()=>{document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===+$('#s_h').value));hint()};
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{$('#s_h').value=b.dataset.h;$('#s_h').oninput()});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{st=b.dataset.st;document.querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('on',x===b));hint()});
+  $('#sf').onsubmit=e=>{e.preventDefault();const h=+$('#s_h').value;if(!(h>0))return toast('ระบุจำนวน ss');
+    const pk=get($('#s_p').value);
+    if($('#s_tog')?.checked&&pk){const L=members(pk).map(m=>({kind:'s',id:newId('s'),clientId:m,packageId:pk.id,date:$('#s_d').value,time:$('#s_t').value,hours:0.5,status:st,note:[$('#s_n').value.trim(),'เทรนพร้อมกัน'].filter(Boolean).join(' · '),created:new Date().toISOString()}));closeModal();putMany(L);return toast(`บันทึกเทรนพร้อมกัน 1 ss (${pkWho(pk)})`)}
+    const o={...s,kind:'s',id:s.id||newId('s'),clientId:$('#s_c').value,packageId:$('#s_p').value||'',date:$('#s_d').value,time:$('#s_t').value,hours:h,status:st,note:$('#s_n').value.trim(),created:s.created||new Date().toISOString()};
+    closeModal();put(o);toast(isNew?'บันทึกรายการแล้ว':'แก้ไขรายการแล้ว')};
+}
+const QS=[
+ {k:'goal',f:'goal',t:'1. เป้าหมายในการออกกำลังกาย',g:[{o:['ลดไขมัน / ลดน้ำหนัก','เพิ่มกล้ามเนื้อ','เพิ่มความแข็งแรง','เพิ่มความฟิต / ความอึด','ฟื้นฟูร่างกาย / กายภาพ','ปรับท่าทาง / บุคลิกภาพ','เพิ่มความยืดหยุ่น','สุขภาพทั่วไป','เตรียมแข่งขัน / เล่นกีฬา']}],ph:'เช่น อยากลด 5 กก. ภายใน 3 เดือน'},
+ {k:'med',f:'medical',t:'2. โรคประจำตัว / อยู่ระหว่างการรักษา',g:[{o:['ไม่มี','ความดันโลหิตสูง','เบาหวาน','โรคหัวใจ','หอบหืด','ไขมันในเลือดสูง','ไทรอยด์','ข้ออักเสบ / เกาต์','ตั้งครรภ์']}],ph:'เช่น ความดัน 140/90 ควบคุมด้วยยา'},
+ {k:'inj',f:'injuries',t:'3. อาการบาดเจ็บ ปวด หรือเคยผ่าตัด',g:[{o:['ไม่มี','คอ','ไหล่','ข้อศอก','ข้อมือ','หลังส่วนบน','หลังส่วนล่าง','สะโพก','เข่า','ข้อเท้า']}],ph:'เช่น ผ่าตัดเข่าซ้าย ปี 2567 ยังงอได้ไม่สุด'},
+ {k:'meds',f:'meds',t:'4. ยาที่ใช้ / ข้อจำกัดจากแพทย์',g:[{o:['ไม่มี','ยาลดความดัน','ยาเบาหวาน','ยาละลายลิ่มเลือด','ยาโรคหัวใจ','ยาแก้ปวด / ยาคลายกล้ามเนื้อ','แพทย์ห้ามออกแรงบางท่า']}],ph:'ชื่อยา หรือคำแนะนำของแพทย์'},
+ {k:'hist',f:'history',t:'5. ประสบการณ์ออกกำลังกาย',g:[{single:true,o:['มือใหม่ ไม่เคยออกกำลังกาย','เคยออก แต่หยุดไปนาน','1–2 วัน/สัปดาห์','3–4 วัน/สัปดาห์','5 วันขึ้นไป/สัปดาห์']}],ph:'เช่น เคยเล่นฟิตเนสมา 2 ปี ชอบวิ่ง'},
+ {k:'avail',f:'availability',t:'6. วันและเวลาที่สะดวก',g:[{l:'วัน',o:['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.']},{l:'ช่วงเวลา',o:['เช้า (6–9 น.)','สาย (9–12 น.)','บ่าย (12–17 น.)','เย็น (17–20 น.)','ค่ำ (20 น. ขึ้นไป)']},{l:'ฝึกได้',single:true,o:['1 วัน/สัปดาห์','2 วัน/สัปดาห์','3 วัน/สัปดาห์','4 วัน/สัปดาห์','5 วันขึ้นไป/สัปดาห์']}],ph:'เช่น เลิกงาน 18:00 สะดวกหลัง 18:30'}
+];
+function qState(c,q){
+  if(c.q&&c.q[q.k])return{sel:[...(c.q[q.k].sel||[])],d:c.q[q.k].d||''};
+  const all=q.g.flatMap(g=>g.o),sel=[],rest=[];
+  for(const tok of String(c[q.f]||'').split(/\s*[,·]\s*/).map(x=>x.trim()).filter(Boolean)){
+    if(all.includes(tok)){sel.push(tok);continue}
+    const ws=tok.split(/\s+/);if(ws.length>1&&ws.every(w=>all.includes(w))){sel.push(...ws);continue}
+    rest.push(tok);
+  }
+  return{sel,d:rest.join(', ')};
+}
+const qText=st=>[st.sel.join(', '),st.d].filter(Boolean).join(' · ');
+function clientFields(c,px){
+  return `<label>ชื่อลูกค้า *<input id="${px}name" required value="${esc(c.name||'')}" placeholder="ชื่อที่ใช้แสดงในระบบ"></label>
+<label>ชื่อเล่น<input id="${px}nick" value="${esc(c.nickname||'')}"></label>
+<label>เบอร์โทร<input id="${px}phone" inputmode="tel" value="${esc(c.phone||'')}" placeholder="0xx-xxx-xxxx"></label>
+<label>LINE / อีเมล<input id="${px}contact" value="${esc(c.contact||'')}"></label>
+<div class="qh">แบบสอบถามก่อนออกกำลังกาย <span class="hint" style="font-weight:400">ติ๊กได้หลายข้อ</span></div>
+${qFields(c,px)}`;
+}
+function qFields(c,px){
+  return `${QS.map(q=>{const st=qState(c,q);return `<fieldset class="w2 qf"><legend>${esc(q.t)}</legend>
+${q.g.map((g,gi)=>`${g.l?`<span class="ql">${esc(g.l)}${g.single?' (เลือก 1)':''}</span>`:''}<div class="seg">${g.o.map(o=>`<label class="ck"><input type="checkbox" name="${px}${q.k}" data-g="${gi}"${g.single?' data-single="1"':''} value="${esc(o)}"${st.sel.includes(o)?' checked':''}><span>${esc(o)}</span></label>`).join('')}</div>`).join('')}
+<input id="${px}${q.k}_d" value="${esc(st.d)}" placeholder="รายละเอียดเพิ่มเติม: ${esc(q.ph)}" aria-label="รายละเอียดเพิ่มเติม ${esc(q.t)}"></fieldset>`}).join('')}
+<label class="cb w2"><input type="checkbox" id="${px}ok"${c.healthOk?' checked':''}> ลูกค้ายืนยันว่าข้อมูลสุขภาพถูกต้อง</label>`;
+}
+function readClient(px,base){
+  const v=k=>($('#'+px+k)?.value||'').trim();
+  const o={...base,kind:'c',id:base.id||newId('c'),name:v('name'),nickname:v('nick'),phone:v('phone'),contact:v('contact'),healthOk:!!$('#'+px+'ok')?.checked,color:base.color||COLORS[clients().length%COLORS.length],weights:base.weights||[],created:base.created||new Date().toISOString(),q:{}};
+  for(const q of QS){const st={sel:[...document.querySelectorAll(`input[name="${px}${q.k}"]:checked`)].map(x=>x.value),d:v(q.k+'_d')};o.q[q.k]=st;o[q.f]=qText(st)}
+  return o;
+}
+document.addEventListener('change',e=>{const i=e.target;if(!i.matches||!i.matches('.ck input'))return;
+  const grp=[...document.querySelectorAll(`input[name="${i.name}"]`)];
+  if(i.checked&&i.dataset.single)grp.filter(x=>x!==i&&x.dataset.g===i.dataset.g).forEach(x=>x.checked=false);
+  if(i.checked&&i.value==='ไม่มี')grp.filter(x=>x!==i).forEach(x=>x.checked=false);
+  else if(i.checked)grp.filter(x=>x.value==='ไม่มี').forEach(x=>x.checked=false);
+});
+function clientForm(c){
+  const isNew=!c.id;
+  modal(`<form id="cf"><div class="mh"><h2>${isNew?'ลูกค้าใหม่':'แก้ไขข้อมูลลูกค้า'}</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div><div class="fg">${clientFields(c,'c_')}
+<div class="qh">ราคาและสถานะ</div><label>ราคาเริ่มต้นต่อ ss (บาท)<input id="c_rate" type="number" min="0" step="50" value="${esc(c.rate||0)}"></label>
+<label>สถานะ<select id="c_st">${opt('active','กำลังเทรน',c.status!=='paused')}${opt('paused','พักการเทรน',c.status==='paused')}</select></label>
+<label class="w2">หมายเหตุ<textarea id="c_note" rows="2">${esc(c.note||'')}</textarea></label></div>
+<div class="mf">${isNew?'':`<button type="button" class="btn danger" data-act="delClient" data-id="${esc(c.id)}" style="margin-right:auto">ลบลูกค้า</button>`}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`);
+  $('#cf').onsubmit=e=>{e.preventDefault();const o=readClient('c_',c);if(!o.name)return;if(clients().some(x=>x.id!==o.id&&x.name===o.name))return toast('มีลูกค้าชื่อนี้แล้ว');o.rate=+$('#c_rate').value||0;o.status=$('#c_st').value;o.note=$('#c_note').value.trim();closeModal();selClient=o.id;put(o);toast(isNew?'เพิ่มลูกค้าแล้ว':'อัปเดตข้อมูลลูกค้าแล้ว')};
+}
+function pkgForm(p,then){
+  const C=clients(),isNew=!p.id;let mode2=C.length?'old':'new';
+  p={total:10,start:today(),paid:0,...p};if(!p.clientId&&C.length)p.clientId=C[0].id;if(p.rate===undefined)p.rate=+get(p.clientId)?.rate||0;
+  modal(`<form id="pf"><div class="mh"><h2>${isNew?'สร้างแพ็กเกจ':'แก้ไขแพ็กเกจ'}</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div><div class="fg">
+${isNew?`<div class="seg w2">${C.length?`<button type="button" class="chip on" data-m="old">ลูกค้าเดิม</button>`:''}<button type="button" class="chip${C.length?'':' on'}" data-m="new">＋ ลูกค้าใหม่</button></div>`:''}
+<label class="w2" id="p_oldw">ลูกค้า<select id="p_c" ${isNew?'':'disabled'}>${C.map(c=>opt(c.id,c.name,c.id===p.clientId)).join('')}</select></label>
+${C.length>1?`<details class="w2 fld" id="p_memw"${(p.members||[]).length?' open':''}><summary>ใช้แพ็กเกจร่วมกับลูกค้าคนอื่น (ถ้ามี)</summary><div class="seg" style="margin-top:8px">${C.map(c=>`<label class="cb chip"><input type="checkbox" class="p_mem" value="${esc(c.id)}"${(p.members||[]).includes(c.id)?' checked':''}> ${esc(c.name)}</label>`).join('')}</div></details><label class="cb w2" id="p_halfw"><input type="checkbox" id="p_half"${p.half?' checked':''}> นับครึ่ง ss ต่อคน เมื่อเทรนไม่พร้อมกัน (มาพร้อมกัน = 1 ss)</label>`:''}
+<div class="w2 fg" id="p_neww" style="display:none">${clientFields({},'n_')}<div class="qh">รายละเอียดแพ็กเกจ</div></div>
+<label class="w2">ชื่อแพ็กเกจ<input id="p_l" required value="${esc(p.label||'')}" placeholder="เช่น คุณเอ 10 ss รอบที่ 2"></label>
+<div class="fld">จำนวน ss<div class="seg">${[10,20,30].map(h=>`<button type="button" class="chip" data-t="${h}">${h}</button>`).join('')}<input id="p_t" type="number" min="0.5" step="0.5" required value="${esc(p.total)}" style="width:90px" aria-label="จำนวน ss"></div></div>
+<label>ราคาต่อ ss (บาท)<input id="p_r" type="number" min="0" step="50" value="${esc(p.rate)}"></label>
+<div class="fld w2"><span>ราคาแพ็กเกจ <b id="p_price" style="color:var(--ink)"></b></span></div>
+<label>ชำระแล้ว (บาท)<input id="p_paid" type="number" min="0" step="100" value="${esc(p.paid||0)}"></label>
+<div class="fld"><span>&nbsp;</span><button type="button" class="btn" id="p_full">ชำระครบแล้ว</button></div>
+<label>วันเริ่ม<input id="p_s" type="date" required value="${esc(p.start)}"></label>
+<label>หมดอายุ (ถ้ามี)<input id="p_e" type="date" value="${esc(p.expiry||'')}"></label>
+<label class="w2">หมายเหตุ<input id="p_n" value="${esc(p.note||'')}"></label></div>
+<div class="mf">${!isNew&&U(p.id).n===0&&!sess().some(s=>s.packageId===p.id)?`<button type="button" class="btn danger" data-act="delPk" data-id="${esc(p.id)}" style="margin-right:auto">ลบแพ็กเกจ</button>`:''}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">${isNew?'สร้างแพ็กเกจ':'บันทึก'}</button></div></form>`);
+  const sync=()=>{$('#p_price').textContent=baht((+$('#p_t').value||0)*(+$('#p_r').value||0));document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===+$('#p_t').value))};
+  const autoLabel=()=>{if(!isNew||$('#p_l').dataset.touched)return;const nm=mode2==='new'?$('#n_name').value.trim():cName($('#p_c').value);const round=pkgs().filter(x=>x.clientId===$('#p_c').value).length+1;$('#p_l').value=nm?`${nm} ${$('#p_t').value} ss${mode2==='old'&&round>1?' รอบที่ '+round:''}`:''};
+  const setM=m=>{mode2=m;$('#p_oldw').style.display=m==='old'?'':'none';if($('#p_memw'))$('#p_memw').style.display=m==='old'?'':'none';if($('#p_halfw'))$('#p_halfw').style.display=m==='old'?'':'none';$('#p_neww').style.display=m==='new'?'':'none';$('#n_name').required=m==='new';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));autoLabel()};
+  if(isNew)setM(mode2);
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setM(b.dataset.m));
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{$('#p_t').value=b.dataset.t;sync();autoLabel()});
+  $('#p_t').oninput=()=>{sync();autoLabel()};$('#p_r').oninput=sync;$('#p_l').oninput=()=>$('#p_l').dataset.touched=1;
+  $('#p_c').onchange=()=>{$('#p_r').value=+get($('#p_c').value)?.rate||$('#p_r').value;sync();autoLabel()};if($('#n_name'))$('#n_name').oninput=autoLabel;
+  $('#p_full').onclick=()=>{$('#p_paid').value=(+$('#p_t').value||0)*(+$('#p_r').value||0)};
+  sync();autoLabel();
+  $('#pf').onsubmit=async e=>{e.preventDefault();let cid=p.clientId;
+    if(isNew&&mode2==='new'){const c=readClient('n_',{});if(!c.name)return;if(clients().some(x=>x.name===c.name))return toast('มีลูกค้าชื่อนี้แล้ว เลือก “ลูกค้าเดิม”');c.rate=+$('#p_r').value||0;c.status='active';cid=c.id;await put(c,true)}
+    else if(isNew)cid=$('#p_c').value;
+    const mem=mode2==='new'?[]:[...document.querySelectorAll('.p_mem:checked')].map(x=>x.value).filter(x=>x!==cid);
+    const o={...p,kind:'p',id:p.id||newId('p'),clientId:cid,members:mem,half:mem.length>0&&!!$('#p_half')?.checked,label:$('#p_l').value.trim(),total:+$('#p_t').value||0,rate:+$('#p_r').value||0,paid:+$('#p_paid').value||0,start:$('#p_s').value,expiry:$('#p_e').value,note:$('#p_n').value.trim(),archived:!!p.archived,created:p.created||new Date().toISOString()};
+    closeModal();await put(o);toast(isNew?'สร้างแพ็กเกจแล้ว':'แก้ไขแพ็กเกจแล้ว');if(then)then(o)};
+}
+function weightForm(c){
+  modal(`<form id="wf"><div class="mh"><h2>บันทึกน้ำหนัก · ${esc(c.name)}</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div><div class="fg"><label>วันที่ชั่ง<input id="w_d" type="date" required value="${today()}"></label><label>น้ำหนัก (กก.)<input id="w_k" type="number" step="0.1" min="1" required inputmode="decimal"></label></div><div class="mf"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`,'sm');
+  $('#wf').onsubmit=e=>{e.preventDefault();const d=$('#w_d').value,kg=+$('#w_k').value;const w=(c.weights||[]).filter(x=>x.d!==d).concat([{d,kg}]);closeModal();put({...c,weights:w});toast('บันทึกน้ำหนักแล้ว')};
+}
+function shareText(p){
+  const u=U(p.id),L=sess().filter(s=>s.packageId===p.id&&s.status!=='cancelled').sort((a,b)=>a.date.localeCompare(b.date));
+  let t=`สรุปแพ็กเกจเทรน: ${p.label}\nลูกค้า: ${pkWho(p)}\nใช้แล้ว ${hr(u.used)} จาก ${hr(p.total)} ss · คงเหลือ ${hr(remain(p))} ss`;
+  if(p.expiry)t+=`\nใช้ได้ถึง ${fDate(p.expiry)}`;
+  if(L.length)t+='\n\nประวัติ:\n'+L.map((s,i)=>`${i+1}. ${fDay(s.date)} ${fDate(s.date)} · ${hr(s.hours)} ss${s.status==='planned'?' (นัดไว้)':s.status==='noshow'?' (ขาดนัด)':''}`).join('\n');
+  return t;
+}
+const portalLink=c=>`${location.origin}${location.pathname}?c=${encodeURIComponent(c.portalToken)}`;
+const portalMsg=c=>`สวัสดีครับ ${c.name}\nดูแพ็กเกจ ss คงเหลือ ประวัติการเทรน และอัปเดตเป้าหมาย/น้ำหนักของคุณได้ที่\n${portalLink(c)}\nรหัส PIN: ${c.portalPin}`;
+const lineUrl=t=>`https://line.me/R/msg/text/?${encodeURIComponent(t)}`;
+function randTok(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%57]).join('')}
+function randPin(){const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%10000).padStart(4,'0')}
+function portalPanel(c){
+  if(!c.portalToken)return `<div class="panel" style="margin-top:14px"><div class="sech"><h3>แอปสำหรับลูกค้า</h3><button class="btn sm pri" data-act="mkLink" data-id="${esc(c.id)}">สร้างลิงก์ลูกค้า</button></div><p class="sum" style="margin:0">สร้างลิงก์ส่วนตัวพร้อมรหัส PIN ส่งทาง LINE ลูกค้าเปิดดูแพ็กเกจ ประวัติ และแก้เป้าหมาย/น้ำหนักของตัวเองได้</p></div>`;
+  return `<div class="panel" style="margin-top:14px"><div class="sech"><h3>แอปสำหรับลูกค้า</h3><span class="tag g">เปิดใช้งานแล้ว</span></div>
+<div class="linkbox">${esc(portalLink(c))}</div><p style="margin:8px 0">รหัส PIN <b class="num" style="font-size:22px;letter-spacing:.15em">${esc(c.portalPin)}</b></p>
+${c.clientUpdatedAt?`<p class="sum" style="margin:0 0 8px">ลูกค้าอัปเดตข้อมูลล่าสุด ${esc(new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short'}).format(new Date(c.clientUpdatedAt)))}</p>`:''}
+<div class="pcf"><a class="btn sm pri" href="${esc(lineUrl(portalMsg(c)))}" target="_blank" rel="noopener">ส่งทาง LINE</a><button class="btn sm" data-act="copyLink" data-id="${esc(c.id)}">คัดลอกข้อความ</button><a class="btn sm ghost" href="${esc(portalLink(c))}" target="_blank" rel="noopener">เปิดดูแบบลูกค้า</a><button class="btn sm ghost danger" data-act="resetLink" data-id="${esc(c.id)}">เปลี่ยนลิงก์/PIN</button></div></div>`;
+}
+function shareModal(p){
+  const t=shareText(p);
+  modal(`<div class="mh"><h2>ส่งให้ลูกค้า</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<p class="sum">ส่งลิงก์แอปส่วนตัวให้ลูกค้าแต่ละคน ลูกค้าเห็นแพ็กเกจ ss คงเหลือ ประวัติ และแก้เป้าหมายของตัวเองได้</p>
+<ul class="fl">${members(p).map(id=>{const c=get(id);if(!c)return '';return `<li><span class="av" style="--c:${esc(c.color)}">${esc(String(c.name).slice(0,1))}</span><span class="t"><b>${esc(c.name)}</b><small>${c.portalToken?'PIN '+esc(c.portalPin):'ยังไม่มีลิงก์'}</small></span>${c.portalToken?`<a class="btn sm pri" href="${esc(lineUrl(portalMsg(c)))}" target="_blank" rel="noopener">ส่งทาง LINE</a><button class="btn sm" data-act="copyLink" data-id="${esc(c.id)}">คัดลอก</button>`:`<button class="btn sm pri" data-act="mkLink" data-id="${esc(c.id)}" data-p="${esc(p.id)}">สร้างลิงก์</button>`}</li>`}).join('')}</ul>
+<details style="margin-top:14px"><summary class="sum">หรือส่งเป็นข้อความสรุป</summary><pre class="msg" id="msg">${esc(t)}</pre><div class="mf"><a class="btn sm" href="${esc(lineUrl(t))}" target="_blank" rel="noopener">เปิดใน LINE</a><button class="btn sm" id="cpy">คัดลอกข้อความ</button></div></details>`);
+  $('#cpy').onclick=()=>copyText(t);
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว วางในแชตลูกค้าได้เลย')}catch{toast('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง')}}
+
+/* ---------- import / export ---------- */
+let XLSXp=null;
+const loadX=()=>XLSXp||(XLSXp=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{XLSXp=null;no()};document.head.appendChild(s)}));
+async function save(name,data){
+  try{const blob=data instanceof Blob?data:new Blob([data],{type:'application/octet-stream'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('ดาวน์โหลดไฟล์แล้ว')}catch{toast('บันทึกไฟล์ไม่สำเร็จ')}
+}
+async function exportX(list,name){
+  try{const X=await loadX();const rows=list.slice().sort((a,b)=>a.date.localeCompare(b.date)).map((s,i)=>({'ลำดับ':i+1,'วันที่':s.date,'วัน':fDay(s.date),'เวลา':s.time||'','ลูกค้า':cName(s.clientId),'ss':+s.hours,'แพ็กเกจ':get(s.packageId)?.label||'ประวัติ','สถานะ':STATUS[s.status]||s.status,'ราคา/ss':rateOf(s),'มูลค่า':val(s),'หมายเหตุ':s.note||''}));
+    const wb=X.utils.book_new(),ws=X.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:12},{wch:6},{wch:7},{wch:18},{wch:8},{wch:24},{wch:14},{wch:9},{wch:10},{wch:40}];X.utils.book_append_sheet(wb,ws,'รายการเทรน');
+    const sum=pkgs().map(p=>({'แพ็กเกจ':p.label,'ลูกค้า':pkWho(p),'ทั้งหมด (ss)':+p.total,'ใช้แล้ว':U(p.id).used,'คงเหลือ':remain(p),'ราคา/ss':+p.rate,'ราคาแพ็กเกจ':price(p),'ชำระแล้ว':+p.paid||0,'ค้างชำระ':owe(p),'เริ่ม':p.start,'หมดอายุ':p.expiry||''}));
+    X.utils.book_append_sheet(wb,X.utils.json_to_sheet(sum),'แพ็กเกจ');
+    const buf=X.write(wb,{type:'array',bookType:'xlsx',compression:true});await save(name,new Blob([buf]))}catch{toast('ส่งออก Excel ไม่สำเร็จ')}
+}
+function pickFile(accept,fn,multi){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;i.onchange=()=>i.files.length&&fn(multi?[...i.files]:i.files[0]);i.click()}
+const TH_M={'มค':1,'มกราคม':1,'กพ':2,'กุมภาพันธ์':2,'มีค':3,'มีนาคม':3,'เมย':4,'เมษายน':4,'พค':5,'พฤษภาคม':5,'มิย':6,'มิถุนายน':6,'กค':7,'กรกฎาคม':7,'สค':8,'สิงหาคม':8,'กย':9,'กันยายน':9,'ตค':10,'ตุลาคม':10,'พย':11,'พฤศจิกายน':11,'ธค':12,'ธันวาคม':12};
+function toD(v){
+  if(v instanceof Date&&!isNaN(v))return ymd(v);
+  v=String(v??'').trim();if(okDate(v))return v;
+  let m=v.match(/^(\d{1,2})\s*([ก-๙.]+)\s*(\d{2,4})$/);
+  if(m){const mo=TH_M[m[2].replace(/\./g,'')];let y=+m[3];if(y<100)y+=2500;if(y>2400)y-=543;if(mo)return `${y}-${pad(mo)}-${pad(m[1])}`}
+  m=v.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;if(y>2400)y-=543;return `${y}-${pad(m[2])}-${pad(m[1])}`}
+  const n=+v;if(n>30000&&n<80000)return new Date(Date.UTC(1899,11,30)+n*864e5).toISOString().slice(0,10);
+  return '';
+}
+const col_=(r,names)=>{for(const k of Object.keys(r)){const kk=k.replace(/\s/g,'');if(names.includes(kk))return r[k]}return ''};
+function importOld(){
+  pickFile('.xlsx,.xls,.csv',async files=>{
+    try{toast('กำลังอ่านไฟล์…');const X=await loadX();const rows=[];
+      for(const f of files){const wb=X.read(await f.arrayBuffer(),{cellDates:true});for(const sn of wb.SheetNames)rows.push(...X.utils.sheet_to_json(wb.Sheets[sn],{raw:true,defval:''}))}
+      const byName=new Map(clients().map(c=>[c.name,c])),pkByLabel=new Map(pkgs().map(p=>[p.label,p])),newC=[],newP=new Map(),touched=new Map(),newS=[];
+      const stMap={'เสร็จสิ้น':'completed','วางแผน':'planned','นัดไว้':'planned','ยกเลิก':'cancelled','ขาดนัด':'noshow','ขาดนัด (หัก ss)':'noshow'};
+      const seen=new Map();for(const s of sess()){const k=`${s.clientId}|${s.date}|${+s.hours}|${get(s.packageId)?.label||''}`;seen.set(k,(seen.get(k)||0)+1)}
+      let dup=0,bad=0;
+      for(const r of rows){
+        const nm=String(col_(r,['ลูกค้า','ชื่อลูกค้า'])).trim(),d=toD(col_(r,['วันที่'])),h=parseFloat(col_(r,['ชั่วโมง','ชม','ชม.','จำนวนชั่วโมง']));
+        if(!nm&&!d)continue;if(!nm||!d||!(h>0)){bad++;continue}
+        let c=byName.get(nm);if(!c){c={kind:'c',id:newId('c'),name:nm,color:COLORS[(clients().length+newC.length)%COLORS.length],rate:0,status:'active',weights:[],created:new Date().toISOString()};byName.set(nm,c);newC.push(c)}
+        let lb=String(col_(r,['แพ็กเกจ','แพคเกจ','แพ็คเกจ','package'])).trim();if(lb==='ประวัติ')lb='';
+        const key=`${c.id}|${d}|${h}|${lb}`;if(seen.get(key)){seen.set(key,seen.get(key)-1);dup++;continue}
+        let pid='';
+        if(lb){let p=pkByLabel.get(lb);if(!p){p={kind:'p',id:newId('p'),clientId:c.id,members:[],label:lb,total:0,rate:0,paid:0,start:d,archived:false,created:new Date().toISOString()};pkByLabel.set(lb,p);newP.set(p.id,p)}
+          else if(!newP.has(p.id)&&!touched.has(p.id))touched.set(p.id,{...p,members:[...(p.members||[])]});
+          const t=newP.get(p.id)||touched.get(p.id);if(t.clientId!==c.id&&!t.members.includes(c.id))t.members.push(c.id);if(d<t.start)t.start=d;pid=p.id}
+        newS.push({kind:'s',id:newId('s'),clientId:c.id,packageId:pid,date:d,time:String(col_(r,['เวลา'])||''),hours:h,status:stMap[String(col_(r,['สถานะ'])).trim()]||'completed',note:String(col_(r,['หมายเหตุ'])||'').trim(),created:new Date().toISOString()});
+      }
+      if(!newS.length)return toast(dup?`ข้อมูลทั้ง ${dup} รายการมีอยู่แล้ว ไม่ต้องนำเข้าซ้ำ`:'ไม่พบรายการในไฟล์ ตรวจว่ามีคอลัมน์ วันที่ ลูกค้า ชม');
+      for(const p of newP.values()){const used=newS.filter(s=>s.packageId===p.id).reduce((a,s)=>a+s.hours,0);const m=p.label.match(/(\d+(?:\.\d+)?)\s*(?:ชม|ซม|ชั่วโมง|ss|session|hr|h)/i);p.used=used;p.total=m?+m[1]:used}
+      reviewImport(files.length,[...newC],[...newP.values()],[...touched.values()],newS,dup,bad);
+    }catch(e){console.error(e);toast('อ่านไฟล์ไม่สำเร็จ')}
+  },true);
+}
+function reviewImport(nf,newC,newP,touched,newS,dup,bad){
+  const nmOf=id=>newC.find(c=>c.id===id)?.name||cName(id);
+  const per=new Map();for(const s of newS){const n=nmOf(s.clientId);per.set(n,(per.get(n)||0)+1)}
+  const hasSample=[...items.values()].some(o=>o.sample);
+  const payPer=[...new Set(newS.filter(s=>!s.packageId).map(s=>s.clientId))];
+  const rateOfC=id=>newC.find(c=>c.id===id)?.rate||get(id)?.rate||0;
+  modal(`<form id="rf"><div class="mh"><h2>ตรวจก่อนนำเข้า</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<p class="sum" style="margin-bottom:12px">จาก ${nf} ไฟล์: ${newS.length} รายการเทรน · ลูกค้า ${[...per.entries()].map(([n,c])=>`${esc(n)} (${c})`).join(', ')}${dup?` · ข้ามรายการซ้ำ ${dup}`:''}${bad?` · อ่านไม่ได้ ${bad} แถว`:''}</p>
+${newP.length?`<p style="margin:0 0 8px"><b>กรอกรายละเอียดแพ็กเกจ</b> <span class="sum">ไฟล์เดิมไม่มีจำนวน ss ทั้งหมดและราคา</span></p>
+${newP.map(p=>`<div class="panel" style="margin-bottom:10px"><div class="pch"><b>${esc(p.label)}</b><span class="who">${esc([p.clientId,...p.members].map(nmOf).join(' + '))}</span></div><p class="sum" style="margin:4px 0 8px">ใช้ไปแล้ว ${hr(p.used)} ss (${fDate(p.start)} ถึงล่าสุด)</p>
+<div class="fg"><label>ss ทั้งหมดของแพ็กเกจ<input type="number" min="0.5" step="0.5" id="rt_${esc(p.id)}" value="${esc(p.total)}"></label><label>ราคาต่อ ss (บาท)<input type="number" min="0" step="50" id="rr_${esc(p.id)}" value="0"></label>
+<label>ชำระแล้ว (บาท)<input type="number" min="0" step="100" id="rp_${esc(p.id)}" value="0"></label><label class="cb" style="align-self:end"><input type="checkbox" id="rf_${esc(p.id)}" checked> ชำระครบแล้ว</label></div></div>`).join('')}`:''}
+${payPer.length?`<p style="margin:14px 0 8px"><b>ลูกค้าจ่ายเป็นครั้ง</b> <span class="sum">${payPer.length} ราย ไม่ผูกแพ็กเกจ ใส่ราคาต่อ ss เพื่อคำนวณรายได้</span></p><div class="panel" style="margin-bottom:10px">${payPer.map(id=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) 140px"><span>${esc(nmOf(id))} · ${newS.filter(s=>s.clientId===id&&!s.packageId).length} ครั้ง</span><input type="number" min="0" step="50" id="rc_${esc(id)}" value="${esc(rateOfC(id))}" aria-label="ราคาต่อ ss ของ ${esc(nmOf(id))}"></div>`).join('')}</div>`:''}
+${hasSample?'<label class="cb" style="margin-top:6px"><input type="checkbox" id="r_rmS" checked> ลบข้อมูลตัวอย่าง (คุณเอ คุณบี คุณซี) ก่อนนำเข้า</label>':''}
+<div class="mf"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">นำเข้า ${newS.length} รายการ</button></div></form>`);
+  $('#rf').onsubmit=async e=>{e.preventDefault();
+    for(const p of newP){p.total=+$('#rt_'+p.id).value||p.used||1;p.rate=+$('#rr_'+p.id).value||0;p.paid=$('#rf_'+p.id).checked?p.total*p.rate:(+$('#rp_'+p.id).value||0);delete p.used;for(const c of newC)if(c.id===p.clientId&&!c.rate)c.rate=p.rate}
+    const upd=[];for(const id of payPer){const r=+$('#rc_'+id).value||0;const nc=newC.find(c=>c.id===id);if(nc)nc.rate=r;else if(get(id)&&+get(id).rate!==r)upd.push({...get(id),rate:r})}
+    const rmS=$('#r_rmS')?.checked;closeModal();
+    if(rmS){for(const o of [...items.values()].filter(o=>o.sample))await remove(o.id)}
+    await putMany([...newC,...upd,...newP,...touched,...newS],(i,n)=>{if(i%10===0)banner(`กำลังบันทึก ${i}/${n}…`)});banner('');
+    toast(`นำเข้า ${newS.length} รายการแล้ว`);pkgFilter='all';location.hash='#packages'};
+}
+function restore(){
+  pickFile('.json,application/json',async f=>{try{const a=JSON.parse(await f.text());const L=(Array.isArray(a)?a:a.items||[]).filter(o=>o&&typeof o.id==='string'&&/^[A-Za-z0-9_\-.~:@+]+$/.test(o.id)&&['c','p','s'].includes(o.kind));if(!L.length)return toast('ไฟล์สำรองไม่ถูกต้อง');
+    ask('กู้คืนข้อมูล',`พบ ${L.length} รายการในไฟล์สำรอง รายการที่มีอยู่แล้วจะถูกแทนที่ด้วยข้อมูลในไฟล์`,'กู้คืน',async()=>{await putMany(L,(i,n)=>{if(i%25===0)banner(`กำลังกู้คืน ${i}/${n}…`)});banner('');toast('กู้คืนข้อมูลแล้ว')})}catch{toast('อ่านไฟล์ไม่สำเร็จ')}});
+}
+function issues(){
+  const out=[];
+  for(const p of pkgs()){const u=U(p.id);
+    if(u.used>(+p.total||0))out.push({k:'r',t:`${p.label}: ใช้ ${hr(u.used)} ss เกินแพ็กเกจ ${hr(p.total)} ss`,s:'มักเกิดจากแพ็กเกจหลายรอบที่ตั้งชื่อเหมือนกันในระบบเก่า',a:'split',id:p.id,b:'แยกเป็นรอบ'});
+    if(!(+p.rate)&&u.used)out.push({k:'a',t:`${p.label}: ยังไม่ใส่ราคาต่อ ss`,s:`รายได้ ${hr(u.used)} ss ของแพ็กเกจนี้ยังเป็น ฿0 ในสรุปรายเดือน`,a:'editPk',id:p.id,b:'ใส่ราคา'});
+    const odd=new Map();for(const s of sess())if(s.packageId===p.id&&!inPk(p,s.clientId))odd.set(s.clientId,(odd.get(s.clientId)||0)+1);
+    for(const[c,n]of odd)out.push({k:'a',t:`${cName(c)} มี ${n} ครั้งใน “${p.label}”`,s:'ไม่ได้เป็นเจ้าของแพ็กเกจนี้ ตรวจว่าบันทึกถูกแพ็กเกจไหม',a:'goClientS',id:c,b:'ดูรายการ'});
+  }
+  for(const c of clients()){const n=sess().filter(s=>s.clientId===c.id&&!s.packageId&&counts(s)).length;if(n&&!(+c.rate))out.push({k:'a',t:`${c.name}: จ่ายเป็นครั้ง ${n} ครั้ง แต่ยังไม่ใส่ราคา`,s:'รายได้ของครั้งเหล่านี้เป็น ฿0',a:'editClient',id:c.id,b:'ใส่ราคา'})}
+  const dup=new Map();for(const s of sess()){if(s.status==='cancelled')continue;const k=s.clientId+'|'+s.date+'|'+(s.time||'');dup.set(k,(dup.get(k)||0)+1)}
+  for(const[k,n]of dup)if(n>1){const[c,d]=k.split('|');out.push({k:'b',t:`${cName(c)} มี ${n} รายการในวันเดียวกัน (${fDate(d)})`,s:'ถ้าเทรนจริง 2 รอบไม่ต้องแก้ ถ้าบันทึกซ้ำให้ลบออก 1 รายการ',a:'goClientS',id:c,b:'ดูรายการ'})}
+  return out;
+}
+function checkModal(){
+  const L=issues();
+  modal(`<div class="mh"><h2>ตรวจความถูกต้องของข้อมูล</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+${L.length?`<p class="sum">พบ ${L.length} จุดที่ควรตรวจ</p><ul class="fl">${L.map(f=>`<li><span class="ic ${f.k}">!</span><span class="t"><b>${esc(f.t)}</b><small>${esc(f.s)}</small></span><button class="btn sm" data-act="${f.a}" data-id="${esc(f.id)}">${esc(f.b)}</button></li>`).join('')}</ul>`:'<p class="sum">ไม่พบจุดผิดปกติ ข้อมูลตรงกันทั้งหมด ✓</p>'}`);
+}
+function dataModal(){
+  const n=sess().length;
+  modal(`<div class="mh"><h2>จัดการข้อมูล</h2><button class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
+<p class="sum">${mode==='db'?'ข้อมูลเก็บในฐานข้อมูลออนไลน์ เปิดจากเครื่องไหนก็เห็นข้อมูลเดียวกัน ลูกค้าเห็นเฉพาะข้อมูลของตัวเองผ่านลิงก์ส่วนตัว':'ตอนนี้ข้อมูลบันทึกอยู่ในเบราว์เซอร์นี้เท่านั้น ควรสำรองข้อมูลเป็นประจำ'}</p>
+<div class="datarow"><div><b>ตรวจความถูกต้อง</b><p>หาแพ็กเกจที่ใช้เกิน ราคาที่ยังไม่ใส่ และรายการที่อาจบันทึกซ้ำ</p></div><button class="btn" data-act="check">ตรวจข้อมูล${issues().length?` (${issues().length})`:''}</button></div>
+<div class="datarow"><div><b>ส่งออก Excel</b><p>รายการเทรน ${n} รายการ + สรุปแพ็กเกจ</p></div><button class="btn" data-act="exportAll">⇩ ส่งออก</button></div>
+<div class="datarow"><div><b>สำรองข้อมูล (JSON)</b><p>เก็บทุกอย่างไว้กู้คืนภายหลัง</p></div><button class="btn" data-act="backup">⇩ สำรอง</button></div>
+<div class="datarow"><div><b>กู้คืนจากไฟล์สำรอง</b><p>ใช้ไฟล์ .json ที่สำรองไว้</p></div><button class="btn" data-act="restore">⇧ กู้คืน</button></div>
+${mode==='db'?'<div class="datarow"><div><b>ออกจากระบบ</b><p>ลบรหัสผู้ดูแลออกจากเครื่องนี้</p></div><button class="btn" data-act="signout">ออกจากระบบ</button></div>':''}
+<div class="datarow"><div><b>นำเข้าจากเว็บเดิม</b><p>ไฟล์ “ส่งออก Excel” จาก Training Tracker เดิม</p></div><button class="btn" data-act="importX">⇧ นำเข้า</button></div>
+${[...items.values()].some(o=>o.sample)?`<div class="datarow"><div><b>ลบข้อมูลตัวอย่าง</b><p>ลบเฉพาะลูกค้าตัวอย่างและรายการของพวกเขา</p></div><button class="btn danger" data-act="clearSample">ลบ</button></div>`:''}`);
+}
+function sample(){
+  const t=today(),L=[],cs=[['คุณเอ',1000,'ลดไขมัน 5 กก.','ไม่มี','ปวดเข่าขวาเล็กน้อย','จ. พ. ศ. 18:00',[[-60,72.4],[-30,71.1],[-7,70.2]]],['คุณบี',900,'เพิ่มกล้ามเนื้อ','ความดันสูง ควบคุมด้วยยา','ไม่มี','อ. พฤ. 7:00',[[-40,58],[-10,58.6]]],['คุณซี',1200,'ฟื้นฟูหลังผ่าตัดไหล่','ไม่มี','ผ่าตัดไหล่ซ้าย ปี 2567','ส. อา. 10:00',[]]];
+  cs.forEach(([name,rate,goal,medical,injuries,avail,w],i)=>{const c={kind:'c',id:newId('c'),name,rate,goal,medical,injuries,meds:'ไม่มี',availability:avail,history:'',healthOk:true,status:'active',color:COLORS[i],weights:w.map(([d,kg])=>({d:addDays(t,d),kg})),sample:true,created:new Date().toISOString()};L.push(c);
+    const tot=[10,20,10][i],used=[8.5,6,10][i];const p={kind:'p',id:newId('p'),clientId:c.id,label:`${name} ${tot} ss`,total:tot,rate,paid:i===1?rate*10:rate*tot,start:addDays(t,-55+i*10),expiry:i===1?addMonths(t,2):'',archived:false,sample:true,created:new Date().toISOString()};L.push(p);
+    let h=0,d=-52+i*10;while(h<used){const hh=used-h>=1?1:0.5;L.push({kind:'s',id:newId('s'),clientId:c.id,packageId:p.id,date:addDays(t,d),time:['18:00','07:00','10:00'][i],hours:hh,status:'completed',note:['Squat, Deadlift','Bench, Row','Mobility ไหล่'][i],sample:true,created:new Date().toISOString()});h+=hh;d+=i===2?3:4}
+    if(i<2)L.push({kind:'s',id:newId('s'),clientId:c.id,packageId:p.id,date:addDays(t,i+1),time:['18:00','07:00'][i],hours:1,status:'planned',note:'',sample:true,created:new Date().toISOString()})});
+  putMany(L);toast('ใส่ข้อมูลตัวอย่างแล้ว');
+}
+
+/* ---------- customer portal ---------- */
+const ICON={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',goals:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',weight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 9a4 4 0 0 1 8 0z"/></svg>'};
+async function bootPortal(){
+  document.body.classList.add('portal');
+  if(!REMOTE){$('#view').innerHTML='<div class="gatebox"><h1>ยังไม่พร้อมใช้งาน</h1></div>';return}
+  let pin=null;try{pin=localStorage.getItem('tt-pin-'+PTOKEN)}catch{}
+  if(pin&&await portalLoad(pin,true))return;
+  pinScreen();
+}
+function pinScreen(err){
+  mode='login';
+  $('#view').innerHTML=`<div class="gatebox"><span class="mark" style="width:56px;height:56px;font-size:22px;border-radius:14px">TT</span><h1>แอปเทรนของคุณ</h1><p class="sum">ใส่รหัส PIN 4 หลักที่เทรนเนอร์ส่งให้</p>
+<form id="pinf" style="width:100%"><input id="pinIn" class="pinbox" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" required aria-label="รหัส PIN"><button class="btn pri" style="width:100%;margin-top:12px;min-height:48px">เข้าดูข้อมูล</button></form>${err?`<p style="color:var(--red);margin:4px 0">${esc(err)}</p>`:''}</div>`;
+  const i=$('#pinIn');i.focus();
+  i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,4);if(i.value.length===4)$('#pinf').requestSubmit()};
+  $('#pinf').onsubmit=async e=>{e.preventDefault();if(i.value.length!==4)return;$('#pinf button').disabled=true;$('#pinf button').textContent='กำลังเปิด…';if(!await portalLoad(i.value)&&$('#pinf button')){$('#pinf button').disabled=false}};
+}
+async function portalLoad(pin,silent){
+  try{const d=await rpc('tt_portal_get',{p_token:PTOKEN,p_pin:pin});PIN=pin;try{localStorage.setItem('tt-pin-'+PTOKEN,pin)}catch{}setPortal(d);mode='portal';renderPortal();return true}
+  catch(e){const m=e.message||'';
+    if(/not_found/.test(m)){$('#view').innerHTML='<div class="gatebox"><h1>ลิงก์นี้ใช้ไม่ได้แล้ว</h1><p class="sum">ขอลิงก์ใหม่จากเทรนเนอร์ของคุณ</p></div>';return true}
+    if(/wrong_pin/.test(m))try{localStorage.removeItem('tt-pin-'+PTOKEN)}catch{}
+    if(!silent)pinScreen(/too_many/.test(m)?'ใส่ PIN ผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่':/wrong_pin/.test(m)?'PIN ไม่ถูกต้อง ลองอีกครั้ง':'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง');
+    return false}
+}
+function setPortal(d){
+  items=new Map();const c=d.client;ME=c.id;
+  for(const[id,nm]of Object.entries(d.names||{}))items.set(id,{kind:'c',id,name:nm,color:'#64748b'});
+  items.set(ME,{...c,kind:'c',color:c.color||'#d9332a'});
+  for(const p of d.packages||[])items.set(p.id,p);
+  for(const x of d.sessions||[])items.set(x.id,x);
+  D=calc();
+}
+async function portalSave(patch,msg){
+  try{const d=await rpc('tt_portal_update',{p_token:PTOKEN,p_pin:PIN,p_patch:patch});setPortal(d);renderPortal();toast(msg||'บันทึกแล้ว เทรนเนอร์จะเห็นข้อมูลนี้')}
+  catch(e){toast(/wrong_pin|not_found/.test(e.message)?'ลิงก์หรือ PIN ถูกเปลี่ยน ขอลิงก์ใหม่จากเทรนเนอร์':'บันทึกไม่สำเร็จ ลองอีกครั้ง')}
+}
+function renderPortal(){
+  if(mode!=='portal')return;
+  const c=get(ME);
+  $('#view').innerHTML=`<header class="phead" style="--c:${esc(c.color)}"><span class="av lg">${esc(String(c.name).slice(0,1))}</span><div><p>สวัสดี</p><h1>${esc(c.name)}</h1></div></header>
+<div class="pbody" id="cdetail" style="--c:${esc(c.color)}">${ptab==='history'?pHistory():ptab==='goals'?pGoals(c):ptab==='weight'?pWeight(c):pHome()}</div>
+<nav class="pnav">${[['home','หน้าแรก'],['history','ประวัติ'],['goals','เป้าหมาย'],['weight','น้ำหนัก']].map(([k,l])=>`<button data-act="ptab" data-id="${k}" class="${ptab===k?'on':''}" aria-current="${ptab===k?'page':'false'}">${ICON[k]}<span>${l}</span></button>`).join('')}</nav>`;
+  if(ptab==='weight')drawSpark();
+}
+function pRow(s){const own=s.clientId===ME,p=get(s.packageId);return `<li><span class="ic ${s.status==='planned'?'b':s.status==='noshow'?'a':'g'}">${esc(String(+s.date.slice(8)))}</span><span class="t"><b>${fDay(s.date)} ${fDate(s.date)}${s.time?' · '+esc(s.time)+' น.':''}${own?'':' · '+esc(cName(s.clientId))}</b><small>${esc(p?.label||'จ่ายเป็นครั้ง')}${own&&s.note?' · '+esc(s.note):''}</small></span>${s.status!=='completed'?stTag(s.status):''}<b class="num" style="white-space:nowrap">${hr(s.hours)} ss</b></li>`}
+function pHome(){
+  const t=today(),P=pkgs().filter(p=>inPk(p,ME)&&!p.archived&&pState(p)==='active');
+  const S=sess().filter(s=>s.clientId===ME),done=S.filter(counts);
+  const month=done.filter(s=>s.date.startsWith(t.slice(0,7))).reduce((a,s)=>a+(+s.hours||0),0),total=done.reduce((a,s)=>a+(+s.hours||0),0);
+  const last=done.map(s=>s.date).sort().pop();
+  const next=S.filter(s=>s.status==='planned'&&s.date>=t).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,3);
+  const recent=sess().filter(s=>s.status!=='cancelled'&&s.status!=='planned').sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  return `${P.length?P.map(p=>card(p)).join(''):'<div class="empty">ยังไม่มีแพ็กเกจที่ใช้งาน ติดต่อเทรนเนอร์ของคุณ</div>'}
+<div class="kpis" style="margin:0"><div class="kpi"><span>เดือนนี้</span><div class="num">${hr(month)} <small>ss</small></div></div><div class="kpi"><span>เทรนทั้งหมด</span><div class="num">${hr(total)} <small>ss</small></div></div><div class="kpi"><span>ครั้งล่าสุด</span><div class="num" style="font-size:20px">${last?fDate(last):'—'}</div></div></div>
+${next.length?`<section><h2>นัดถัดไป</h2><ul class="fl panel" style="margin-top:8px">${next.map(pRow).join('')}</ul></section>`:''}
+${recent.length?`<section><div class="sech" style="margin:0"><h2>เทรนล่าสุด</h2><button class="btn sm ghost" data-act="ptab" data-id="history">ดูทั้งหมด →</button></div><ul class="fl panel" style="margin-top:8px">${recent.map(pRow).join('')}</ul></section>`:''}`;
+}
+function pHistory(){
+  const L=sess().filter(s=>s.status!=='cancelled').sort((a,b)=>b.date.localeCompare(a.date)||String(b.time||'').localeCompare(String(a.time||'')));
+  if(!L.length)return '<div class="empty">ยังไม่มีประวัติการเทรน</div>';
+  const g=new Map();for(const s of L){const k=s.date.slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(s)}
+  return [...g].map(([k,a])=>{const mine=a.filter(s=>s.clientId===ME&&counts(s)).reduce((x,s)=>x+(+s.hours||0),0);return `<section><div class="sech" style="margin:0"><h2>${esc(fMonth(k))}</h2><span class="sum" style="margin:0">ของคุณ ${hr(mine)} ss</span></div><ul class="fl panel" style="margin-top:8px">${a.map(pRow).join('')}</ul></section>`}).join('');
+}
+function pGoals(c){
+  return `<div class="sech" style="margin:0"><h2>เป้าหมายและสุขภาพ</h2><button class="btn sm pri" data-act="pEdit">แก้ไข</button></div>
+${QS.map(q=>{const st=qState(c,q);return `<div class="panel"><p class="ql" style="margin:0 0 6px">${esc(q.t.replace(/^\d+\.\s*/,''))}</p>${st.sel.length?`<div class="chips">${st.sel.map(x=>`<span class="tag${x==='ไม่มี'?' g':''}">${esc(x)}</span>`).join('')}</div>`:''}${st.d?`<p style="margin:6px 0 0">${esc(st.d)}</p>`:''}${!st.sel.length&&!st.d?'<p class="sum" style="margin:0">ยังไม่ได้ระบุ</p>':''}</div>`}).join('')}
+<div class="panel"><dl class="info"><dt>ชื่อเล่น</dt><dd>${esc(c.nickname||'—')}</dd><dt>เบอร์โทร</dt><dd>${esc(c.phone||'—')}</dd><dt>LINE / อีเมล</dt><dd>${esc(c.contact||'—')}</dd></dl></div>`;
+}
+function pEditForm(){
+  const c=get(ME);
+  modal(`<form id="gf"><div class="mh"><h2>แก้ไขข้อมูลของฉัน</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div><div class="fg">
+<label>ชื่อเล่น<input id="g_nick" value="${esc(c.nickname||'')}"></label><label>เบอร์โทร<input id="g_phone" inputmode="tel" value="${esc(c.phone||'')}"></label>
+<label class="w2">LINE / อีเมล<input id="g_contact" value="${esc(c.contact||'')}"></label>
+<div class="qh">เป้าหมายและสุขภาพ <span class="hint" style="font-weight:400">ติ๊กได้หลายข้อ</span></div>${qFields(c,'g_')}
+<label class="cb w2"><input type="checkbox" id="g_ok"${c.healthOk?' checked':''}> ฉันยืนยันว่าข้อมูลสุขภาพถูกต้อง</label></div>
+<div class="mf"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">บันทึก</button></div></form>`);
+  $('#gf').onsubmit=e=>{e.preventDefault();const o=readClient('g_',{...c,name:c.name});const patch={nickname:o.nickname,phone:o.phone,contact:o.contact,healthOk:o.healthOk,q:o.q};for(const q of QS)patch[q.f]=o[q.f];closeModal();portalSave(patch)};
+}
+function pWeight(c){
+  const W=(c.weights||[]).filter(w=>okDate(w.d)&&+w.kg).sort((a,b)=>a.d.localeCompare(b.d)),l=W[W.length-1],ch=W.length>1?(+l.kg)-(+W[0].kg):null;
+  return `<div class="panel">${l?`<div class="big"><span class="num">${hr(l.kg)}</span><span>กก. · ${fDate(l.d)}</span></div>${ch!==null?`<p class="sum" style="margin:4px 0">${ch<=0?'▼':'▲'} ${hr(Math.abs(ch))} กก. ตั้งแต่ ${fDate(W[0].d)}</p>`:''}${W.length>1?'<div class="spark" id="spark" style="height:150px"></div>':''}`:'<p class="sum">ยังไม่ได้บันทึกน้ำหนัก</p>'}</div>
+<form class="panel" id="wf2"><h3 style="margin-bottom:10px">บันทึกน้ำหนักใหม่</h3><div class="fg"><label>วันที่ชั่ง<input id="w2_d" type="date" required value="${today()}"></label><label>น้ำหนัก (กก.)<input id="w2_k" type="number" step="0.1" min="1" required inputmode="decimal"></label></div><button class="btn pri" style="width:100%;margin-top:12px">บันทึก</button></form>
+${W.length?`<div class="panel"><h3>ประวัติ</h3><ul class="fl">${W.slice().reverse().map(w=>`<li><span class="t">${fDate(w.d)}</span><b>${hr(w.kg)} กก.</b><button class="btn sm ghost danger" data-act="pDelW" data-id="${esc(w.d)}">ลบ</button></li>`).join('')}</ul></div>`:''}`;
+}
+
+/* ---------- actions ---------- */
+const A={
+  close:closeModal,
+  ovClose:(e)=>{if(e.target.classList.contains('ov'))closeModal()},
+  newSession:()=>sessionForm({}),
+  newPlan:()=>sessionForm({status:'planned',date:addDays(today(),1)}),
+  logPk:id=>{const p=get(id);sessionForm({clientId:p.clientId,packageId:p.id})},
+  logClient:id=>sessionForm({clientId:id}),
+  editS:id=>{closeModal();sessionForm({...get(id)})},
+  quickBoth:id=>{const p=get(id);const L=members(p).map(m=>({kind:'s',id:newId('s'),clientId:m,packageId:p.id,date:today(),time:'',hours:0.5,status:'completed',note:'เทรนพร้อมกัน',created:new Date().toISOString()}));putMany(L);toast(`บันทึกเทรนพร้อมกัน 1 ss (${pkWho(p)})`,async()=>{for(const o of L)await remove(o.id)})},
+  quick:(id,el)=>{const p=get(id);const cid=el?.dataset.c||p.clientId;const hh=+(el?.dataset.h||1);const o={kind:'s',id:newId('s'),clientId:cid,packageId:p.id,date:today(),time:'',hours:hh,status:'completed',note:'',created:new Date().toISOString()};put(o);toast(`บันทึก ${hr(hh)} ss ให้ ${cName(cid)} แล้ว`,()=>remove(o.id))},
+  done:id=>{const s=get(id);put({...s,status:'completed'});toast('ปิดนัดเป็นเสร็จสิ้นแล้ว',()=>put({...s}))},
+  delS:id=>{closeModal();remove(id).then(o=>toast('ลบรายการแล้ว',()=>o&&put(o)))},
+  newPk:()=>pkgForm({}),
+  newPkFor:id=>pkgForm({clientId:id}),
+  editPk:id=>pkgForm({...get(id)}),
+  delPk:id=>{closeModal();remove(id).then(o=>toast('ลบแพ็กเกจแล้ว',()=>o&&put(o)))},
+  renew:id=>{const p=get(id);const n=pkgs().filter(x=>x.clientId===p.clientId).length+1;pkgForm({clientId:p.clientId,members:p.members||[],total:p.total,rate:p.rate,label:`${pkWho(p).replace(/ \+ /g,'+')} ${p.total} ss รอบที่ ${n}`},()=>{if(pState(p)!=='active'&&!p.archived)put({...p,archived:true},true)})},
+  hideDone:()=>{const L=pkgs().filter(p=>pState(p)==='done');putMany(L.map(p=>({...p,archived:true})));toast(`ซ่อน ${L.length} แพ็กเกจแล้ว`,()=>putMany(L.map(p=>({...p,archived:false}))))},
+  split:id=>{const p=get(id),tot=+p.total||0;if(!(tot>0))return;const L=sess().filter(s=>s.packageId===p.id&&counts(s)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.created).localeCompare(String(b.created)));
+    const rounds=[];let cur=[],acc=0;for(const s of L){if(acc+(+s.hours)>tot&&cur.length){rounds.push(cur);cur=[];acc=0}cur.push(s);acc+=+s.hours}rounds.push(cur);
+    ask('แยกเป็นรอบ',`แพ็กเกจ “${p.label}” มี ${hr(U(p.id).used)} ss แต่ตั้งไว้ ${hr(tot)} ss จะแยกตามวันที่เป็น ${rounds.length} รอบ รอบละ ${hr(tot)} ss: ${rounds.map((r,i)=>`รอบ ${i+1} ${fDate(r[0].date)}–${fDate(r[r.length-1].date)} (${r.length} ครั้ง)`).join(' · ')}`,'แยกรอบ',async()=>{
+      const out=[];rounds.forEach((r,i)=>{if(i===0){out.push({...p,start:r[0].date,label:p.label+' (รอบ 1)'});return}const np={...p,id:newId('p'),label:`${p.label} (รอบ ${i+1})`,start:r[0].date,paid:i===rounds.length-1?0:p.paid,archived:false,created:new Date().toISOString()};out.push(np);for(const s of r)out.push({...s,packageId:np.id})});
+      await putMany(out);toast('แยกแพ็กเกจแล้ว ตรวจราคาและยอดชำระของแต่ละรอบได้เลย')})},
+  check:()=>checkModal(),
+  goClientS:id=>{closeModal();fl={q:'',client:id,status:'',from:'',to:''};location.hash='#sessions';render()},
+  arch:id=>{const p=get(id);if(!p.archived&&remain(p)>0)return ask('ซ่อนแพ็กเกจ',`“${p.label}” ยังเหลือ ${hr(remain(p))} ss ซ่อนแล้วจะไม่แสดงในหน้าภาพรวมและตอนบันทึกเทรน (ประวัติยังอยู่ และกดนำกลับมาได้ที่ “ซ่อนไว้”)`,'ซ่อน',()=>{put({...p,archived:true});toast('ซ่อนแพ็กเกจแล้ว')});put({...p,archived:!p.archived});toast(p.archived?'นำแพ็กเกจกลับมาแสดงแล้ว':'ซ่อนแพ็กเกจแล้ว ประวัติยังอยู่ครบ')},
+  paid:id=>{const p=get(id);ask('รับชำระครบ',`บันทึกว่า ${pkWho(p)} ชำระ ${p.label} ครบ ${baht(price(p))} แล้ว?`,'ยืนยัน',()=>{put({...p,paid:price(p)});toast('บันทึกการชำระแล้ว')})},
+  share:id=>shareModal(get(id)),
+  ptab:id=>{ptab=id;renderPortal();scrollTo(0,0)},
+  pEdit:()=>pEditForm(),
+  pDelW:id=>{const c=get(ME);ask('ลบน้ำหนัก',`ลบน้ำหนักวันที่ ${fDate(id)}?`,'ลบ',()=>portalSave({weights:(c.weights||[]).filter(w=>w.d!==id)},'ลบแล้ว'))},
+  mkLink:async(id,el)=>{const c=get(id);await put({...c,portalToken:randTok(24),portalPin:randPin()});toast('สร้างลิงก์ลูกค้าแล้ว');if(el?.dataset.p)shareModal(get(el.dataset.p))},
+  copyLink:id=>copyText(portalMsg(get(id))),
+  resetLink:id=>{const c=get(id);ask('เปลี่ยนลิงก์และ PIN',`ลิงก์เดิมของ ${c.name} จะใช้ไม่ได้อีก ต้องส่งลิงก์ใหม่ให้ลูกค้า`,'เปลี่ยน',async()=>{await put({...c,portalToken:randTok(24),portalPin:randPin()});toast('เปลี่ยนลิงก์แล้ว ส่งลิงก์ใหม่ให้ลูกค้าด้วย')})},
+  signout:()=>{closeModal();try{localStorage.removeItem('tt-admin')}catch{}ADMIN=null;loginScreen()},
+  pkf:id=>{pkgFilter=id;render()},
+  newClient:()=>clientForm({}),
+  editClient:id=>clientForm({...get(id)}),
+  openClient:id=>{selClient=id;if(view!=='clients')location.hash='#clients';else{render();if(innerWidth<900)$('#cdetail')?.scrollIntoView({behavior:'smooth'})}},
+  delClient:id=>{const c=get(id),n=sess().filter(s=>s.clientId===id).length;closeModal();ask('ลบลูกค้า',`ลบ ${c.name}${n?` และรายการเทรน ${n} รายการ กับแพ็กเกจทั้งหมดของลูกค้านี้`:''}? การลบนี้เลิกทำไม่ได้ (ถ้าแค่หยุดเทรนชั่วคราว ให้ตั้งสถานะ “พักการเทรน” แทน)`,'ลบถาวร',async()=>{const ids=[...items.values()].filter(o=>o.clientId===id).map(o=>o.id);for(const x of ids)await remove(x);await remove(id);selClient=null;toast('ลบลูกค้าแล้ว')})},
+  addW:id=>weightForm(get(id)),
+  delW:(id,el)=>{const c=get(id);put({...c,weights:(c.weights||[]).filter(w=>w.d!==el.dataset.d)})},
+  pickM:id=>{repMonth=id;render()},
+  clearF:()=>{fl={q:'',client:'',status:'',from:'',to:''};render()},
+  exportList:()=>exportX(filtered(),`รายการเทรน-${today()}.xlsx`),
+  exportMonth:id=>exportX(sess().filter(s=>s.date.startsWith(id)),`สรุป-${id}.xlsx`),
+  exportAll:()=>exportX(sess(),`training-tracker-${today()}.xlsx`),
+  backup:()=>save(`training-tracker-backup-${today()}.json`,JSON.stringify({version:2,exported:new Date().toISOString(),items:[...items.values()]},null,1)),
+  restore:()=>{closeModal();restore()},
+  importX:()=>{closeModal();importOld()},
+  sample:sample,
+  data:dataModal,
+  clearSample:()=>{const L=[...items.values()].filter(o=>o.sample);closeModal();if(!L.length)return toast('ไม่มีข้อมูลตัวอย่าง');ask('ลบข้อมูลตัวอย่าง',`ลบ ${L.length} รายการที่เป็นข้อมูลตัวอย่าง?`,'ลบ',async()=>{for(const o of L)await remove(o.id);toast('ลบข้อมูลตัวอย่างแล้ว')})}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(!f)return;if(el.dataset.act==='ovClose'){if(e.target===el)closeModal();return}e.preventDefault();f(el.dataset.id,el)});
+document.addEventListener('submit',e=>{if(e.target.id!=='wf2')return;e.preventDefault();const c=get(ME),d=$('#w2_d').value,kg=+$('#w2_k').value;if(!okDate(d)||!(kg>0))return;portalSave({weights:(c.weights||[]).filter(w=>w.d!==d).concat([{d,kg}])},'บันทึกน้ำหนักแล้ว')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML)closeModal()});
+let qt=null;
+document.addEventListener('input',e=>{const id=e.target.id;if(!['fq','fc','fs','ff','ft','rm'].includes(id))return;
+  if(id==='rm'){repMonth=e.target.value;return render()}
+  fl={q:$('#fq').value,client:$('#fc').value,status:$('#fs').value,from:$('#ff').value,to:$('#ft').value};
+  clearTimeout(qt);qt=setTimeout(()=>{const L=filtered(),h=L.filter(counts).reduce((a,s)=>a+(+s.hours||0),0),v=L.reduce((a,s)=>a+val(s),0);$('#tbl').innerHTML=table(L);$('#fsum').textContent=`พบ ${L.length} รายการ · นับ ss ได้ ${hr(h)} ss · มูลค่า ${baht(v)}`;if(id!=='fq'&&(fl.q||fl.client||fl.status||fl.from||fl.to)&&!document.querySelector('[data-act=clearF]'))render()},id==='fq'?150:0)});
+boot();
+}
+</script>
+</body>
+</html>
