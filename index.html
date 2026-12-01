@@ -862,15 +862,24 @@ async function makePdf(p,pay){
 }
 function pdfFlow(id){
   const p=get(id);if(!p)return;const ap=autoPay(p),ok=ppValid(SET().promptpay);
-  if(PTOKEN||!ok&&!ap.amt)return pdfGen(p,PTOKEN&&ok?ap:null);
+  if(PTOKEN)return pdfGen(p,ok?ap:null);
   modal(`<form id="ppf"><div class="mh"><h2>สร้าง PDF สรุปแพ็กเกจ</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div>
-${ok?`<label class="cb"><input type="checkbox" id="pp_on"${ap.amt?' checked':''}> แนบ QR พร้อมเพย์ให้ลูกค้าโอน</label>
-<div class="fg" id="pp_box" style="margin-top:10px"><label>ยอดเงิน (บาท)<input id="pp_amt" type="number" min="1" step="1" value="${ap.amt||Math.round(price(p))||''}"></label><label>รายการ<input id="pp_lab" value="${esc(ap.label||'ยอดชำระค่าเทรน')}"></label></div>
-<p class="sum" style="margin:8px 0 0">${ap.amt?(owe(p)>0?'แพ็กเกจนี้ยังค้างชำระ':'แพ็กเกจนี้ใช้ครบแล้ว ใส่ยอดต่อรอบใหม่ไว้ให้'):'แพ็กเกจยังไม่ครบและชำระแล้ว ปกติไม่ต้องแนบ QR'}</p>`
-:`<p class="sum">ยังไม่ได้ตั้งค่าพร้อมเพย์ ถ้าอยากแนบ QR ให้ลูกค้าโอน ไปที่ <b>ข้อมูล → พร้อมเพย์</b> ก่อน</p>`}
+<p class="sum" style="margin:0 0 10px">${esc(p.label)} · คงเหลือ ${hr(remain(p))} ss</p>
+<label class="cb"><input type="checkbox" id="pp_on"${ap.amt?' checked':''}> แนบ QR พร้อมเพย์ให้ลูกค้าโอน</label>
+<div id="pp_box" style="margin-top:10px">
+${ok?`<p class="sum" style="margin:0 0 8px">โอนเข้า ${esc(SET().payName||'')} ${esc(ppMask(SET().promptpay))} <button type="button" class="btn sm ghost" data-act="payset">เปลี่ยน</button></p>`:
+`<div class="warn" style="margin-bottom:10px">ใส่บัญชีพร้อมเพย์ครั้งแรกครั้งเดียว ระบบจะจำไว้ใช้ครั้งต่อไป</div>
+<div class="fg" style="margin-bottom:10px"><label>เบอร์พร้อมเพย์ / เลขบัตรประชาชน<input id="pp_id2" inputmode="numeric" placeholder="0812345678"></label><label>ชื่อบัญชี<input id="pp_nm2" placeholder="ชื่อ-นามสกุล ตามบัญชี"></label></div>`}
+<div class="fg"><label>ยอดเงิน (บาท)<input id="pp_amt" type="number" min="1" step="1" inputmode="numeric" value="${ap.amt||Math.round(price(p))||''}"></label><label>รายการ<input id="pp_lab" value="${esc(ap.label||'ยอดชำระค่าเทรน')}"></label></div>
+<p class="hint" id="pp_err2" style="color:var(--red);margin:6px 0 0"></p></div>
 <div class="mf"><button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">สร้าง PDF</button></div></form>`,'sm');
-  const sync=()=>{if($('#pp_box'))$('#pp_box').style.opacity=$('#pp_on').checked?1:.4};if($('#pp_on')){$('#pp_on').onchange=sync;sync()}
-  $('#ppf').onsubmit=e=>{e.preventDefault();const on=ok&&$('#pp_on')?.checked,amt=+($('#pp_amt')?.value||0);closeModal();pdfGen(p,on&&amt>0?{amt,label:$('#pp_lab').value.trim()||'ยอดชำระ'}:null)};
+  const sync=()=>{$('#pp_box').style.display=$('#pp_on').checked?'':'none'};$('#pp_on').onchange=sync;sync();
+  $('#ppf').onsubmit=async e=>{e.preventDefault();const on=$('#pp_on').checked;let pay=null;
+    if(on){const amt=+$('#pp_amt').value||0;if(!(amt>0)){$('#pp_err2').textContent='ใส่ยอดเงิน';return}
+      if(!ppValid(SET().promptpay)){const pid=ppClean($('#pp_id2')?.value);if(!ppValid(pid)){$('#pp_err2').textContent='ใส่เบอร์มือถือ 10 หลัก หรือเลขบัตรประชาชน 13 หลัก';return}
+        await put({kind:'x',id:'settings',...SET(),promptpay:pid,payName:($('#pp_nm2')?.value||'').trim()},true)}
+      pay={amt,label:$('#pp_lab').value.trim()||'ยอดชำระ'}}
+    closeModal();pdfGen(p,pay)};
 }
 async function pdfGen(p,pay){
   const blob=await makePdf(p,pay);if(!blob)return;
