@@ -851,6 +851,7 @@ async function makePdf(p,pay){
     const SC=2,cv=await html2canvas(el,{scale:SC,backgroundColor:'#ffffff',logging:false,useCORS:true});
     const top0=el.getBoundingClientRect().top,breaks=[...el.querySelectorAll('.rr')].map(x=>Math.round((x.getBoundingClientRect().top-top0)*SC)).filter(y=>y>0);
     const {jsPDF}=window.jspdf,pdf=new jsPDF({unit:'pt',format:'a4',compress:true}),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),k=cv.width/pw,pagePx=Math.floor(ph*k);
+    if(cv.height<=pagePx*1.15){const fh=Math.min(ph,cv.height/k),fw=fh*cv.width/cv.height;pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',(pw-fw)/2,0,fw,fh);return pdf.output('blob')}
     let y=0,i=0;
     while(y<cv.height-2){let end=Math.min(y+pagePx,cv.height);if(end<cv.height){const b=breaks.filter(v=>v>y+pagePx*0.5&&v<=end).pop();if(b)end=b}
       const h=end-y,c=document.createElement('canvas');c.width=cv.width;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,h);g.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
