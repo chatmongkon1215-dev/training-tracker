@@ -278,6 +278,8 @@ const owe=p=>Math.max(0,price(p)-(+p.paid||0));
 const pState=p=>p.archived?'arch':remain(p)<=0?'done':'active';
 const rateOf=s=>{const p=s.packageId&&get(s.packageId);return p?(+p.rate||0):(+get(s.clientId)?.rate||0)};
 const val=s=>counts(s)?(+s.hours||0)*rateOf(s):0;
+/* solo = baht deducted when only one member of a shared package trains */
+const soloH=p=>+p.solo>0&&+p.rate>0?Math.round(p.solo/p.rate*1e4)/1e4:0.5;
 const members=p=>[p.clientId,...(p.members||[]).filter(x=>x!==p.clientId&&get(x))];
 const inPk=(p,cid)=>members(p).includes(cid);
 const pkWho=p=>members(p).map(cName).join(' + ');
@@ -350,17 +352,17 @@ function card(p,full){
   if(st==='arch')tags.push('<span class="tag">ซ่อนแล้ว</span>');else if(st==='done')tags.push('<span class="tag g">ใช้ครบแล้ว</span>');else if(r<=2)tags.push('<span class="tag r">ใกล้หมด</span>');
   if(u.used>tot)tags.push(`<span class="tag r">ใช้เกิน ${hr(u.used-tot)} ss</span>`);
   if(!(+p.rate)&&full)tags.push('<span class="tag a">ยังไม่ใส่ราคา</span>');
-  if(p.half)tags.push('<span class="tag b">แยกกัน = คนละ ½ ss</span>');
+  if(p.half)tags.push(p.solo?`<span class="tag b">มาคนเดียว = ${baht(p.solo)}</span>`:'<span class="tag b">แยกกัน = คนละ ½ ss</span>');
   if(owe(p)>0)tags.push(`<span class="tag a">ค้างชำระ ${baht(owe(p))}</span>`);
   if(p.expiry&&st==='active'){const d=diff(today(),p.expiry);if(d<0)tags.push('<span class="tag r">หมดอายุแล้ว</span>');else if(d<=21)tags.push(`<span class="tag a">หมดอายุใน ${d} วัน</span>`)}
   if(u.booked)tags.push(`<span class="tag b">นัดไว้ ${hr(u.booked)} ss</span>`);
   return `<article class="pc ${st}${st==='active'&&r<=2?' low':''}" style="--c:${esc(c)}">
 <div class="pch"><span class="dot"></span><b title="${esc(p.label)}">${esc(p.label)}</b><span class="who">${esc(pkWho(p))}</span></div>
-<div class="big"><span class="num">${hr(r)}</span><span>ss คงเหลือ</span></div>
+<div class="big"><span class="num">${hr(r)}</span><span>ss คงเหลือ${p.solo&&p.rate?` · ${baht(r*p.rate)}`:''}</span></div>
 ${holes}
 <div class="pcm">ใช้แล้ว ${hr(u.used)} จาก ${hr(tot)} ss · ${u.n} ครั้ง · เริ่ม ${fDate(p.start)}${full&&p.rate?` · ${baht(p.rate)}/ss`:''}</div>
 ${tags.length?`<div class="pcf">${tags.join('')}</div>`:''}
-${PTOKEN?'':`<div class="pcf">${st==='active'?`${p.half&&members(p).length>1?`<button class="btn sm pri" data-act="quickBoth" data-id="${esc(p.id)}">✓ มาพร้อมกัน 1 ss</button>${members(p).map(m=>`<button class="btn sm" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}" data-h="0.5">✓ ${esc(cName(m))} ½ ss</button>`).join('')}`:members(p).length>1?members(p).map(m=>`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}">✓ ${esc(cName(m))} วันนี้ 1 ss</button>`).join(''):`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}">✓ เทรนวันนี้ 1 ss</button>`}<button class="btn sm" data-act="logPk" data-id="${esc(p.id)}">บันทึกแบบละเอียด</button>`:''}
+${PTOKEN?'':`<div class="pcf">${st==='active'?`${p.half&&members(p).length>1?`<button class="btn sm pri" data-act="quickBoth" data-id="${esc(p.id)}">✓ มาพร้อมกัน ${p.solo?baht(p.rate):'1 ss'}</button>${members(p).map(m=>`<button class="btn sm" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}" data-h="${soloH(p)}">✓ ${esc(cName(m))}${p.solo?`คนเดียว ${baht(p.solo)}`:' ½ ss'}</button>`).join('')}`:members(p).length>1?members(p).map(m=>`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}" data-c="${esc(m)}">✓ ${esc(cName(m))} วันนี้ 1 ss</button>`).join(''):`<button class="btn sm pri" data-act="quick" data-id="${esc(p.id)}">✓ เทรนวันนี้ 1 ss</button>`}<button class="btn sm" data-act="logPk" data-id="${esc(p.id)}">บันทึกแบบละเอียด</button>`:''}
 ${full?`<button class="btn sm ghost" data-act="editPk" data-id="${esc(p.id)}">แก้ไข</button><button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button><button class="btn sm ghost" data-act="pdf" data-id="${esc(p.id)}">PDF / QR</button>${st!=='active'?`<button class="btn sm ghost" data-act="renew" data-id="${esc(p.id)}">ต่อแพ็กเกจ</button>`:''}${u.used>tot?`<button class="btn sm danger" data-act="split" data-id="${esc(p.id)}">แยกเป็นรอบ</button>`:''}<button class="btn sm ghost" data-act="arch" data-id="${esc(p.id)}">${p.archived?'นำกลับมาแสดง':'ซ่อน'}</button>`:`<button class="btn sm ghost" data-act="share" data-id="${esc(p.id)}">สรุปส่งลูกค้า</button><button class="btn sm ghost" data-act="pdf" data-id="${esc(p.id)}">PDF / QR</button>`}</div>`}
 </article>`;
 }
@@ -533,7 +535,7 @@ function sessionForm(s){
 <label>แพ็กเกจ<select id="s_p"></select></label>
 <label>วันที่<input id="s_d" type="date" required value="${esc(s.date)}"></label>
 <label>เวลา (ถ้ามี)<input id="s_t" type="time" value="${esc(s.time||'')}"></label>
-<div class="fld w2">จำนวน ss<div class="seg">${[0.5,1,1.5,2].map(h=>`<button type="button" class="chip${+s.hours===h?' on':''}" data-h="${h}">${hr(h)} ss</button>`).join('')}<input id="s_h" type="number" min="0.25" step="0.25" inputmode="decimal" value="${esc(s.hours)}" style="width:100px" aria-label="ss"></div><span class="hint" id="s_hint"></span></div>
+<div class="fld w2">จำนวน ss<div class="seg">${[0.5,1,1.5,2].map(h=>`<button type="button" class="chip${+s.hours===h?' on':''}" data-h="${h}">${hr(h)} ss</button>`).join('')}<input id="s_h" type="number" min="0.05" step="any" inputmode="decimal" value="${esc(s.hours)}" style="width:100px" aria-label="ss"></div><span class="hint" id="s_hint"></span></div>
 <div class="fld w2">สถานะ<div class="seg" id="s_st">${Object.entries(STATUS).map(([k,l])=>`<button type="button" class="chip${s.status===k?' on':''}" data-st="${k}">${l}</button>`).join('')}</div></div>
 ${isNew?'<label class="cb w2" id="s_togw" style="display:none"><input type="checkbox" id="s_tog"> เทรนพร้อมกันทั้งคู่ (บันทึกให้ทุกคนในแพ็กเกจ คนละ ½ = 1 ss)</label>':''}
 <label class="w2">หมายเหตุ / สิ่งที่ฝึก<textarea id="s_n" rows="2" placeholder="เช่น Squat 3x10 @40kg, เน้นหลังล่าง">${esc(s.note||'')}</textarea></label></div>
@@ -542,7 +544,7 @@ ${isNew?'<label class="cb w2" id="s_togw" style="display:none"><input type="chec
   const fillP=keep=>{const cid=$('#s_c').value,cur=keep?s.packageId:'';const L=pkgs().filter(p=>inPk(p,cid)&&(pState(p)==='active'||p.id===cur));const def=keep?cur:(activePk(cid)[0]?.id||'');
     $('#s_p').innerHTML=opt('','ไม่ผูกแพ็กเกจ (คิดราคาเริ่มต้นของลูกค้า)',!def)+L.map(p=>opt(p.id,`${p.label} — เหลือ ${hr(remain(p))} ss`,p.id===def)).join('');hint()};
   let lastHalf=null;
-  const halfUI=()=>{const p=get($('#s_p').value),hf=!!(p&&p.half&&members(p).length>1);if($('#s_togw'))$('#s_togw').style.display=hf?'':'none';if(isNew&&hf!==lastHalf&&lastHalf!==null||isNew&&hf&&lastHalf===null&&+$('#s_h').value===1){$('#s_h').value=hf?0.5:1;document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===+$('#s_h').value))}lastHalf=hf};
+  const halfUI=()=>{const p=get($('#s_p').value),hf=!!(p&&p.half&&members(p).length>1);const c0=document.querySelector('#sf [data-h]'),sh=hf?soloH(p):0.5;c0.dataset.h=sh;c0.textContent=hf&&p.solo?`มาคนเดียว ${hr(sh)} ss · ${baht(p.solo)}`:`${hr(sh)} ss`;c0.classList.toggle('on',+$('#s_h').value===sh);if($('#s_togw'))$('#s_togw').style.display=hf?'':'none';if(isNew&&hf!==lastHalf&&lastHalf!==null||isNew&&hf&&lastHalf===null&&+$('#s_h').value===1){$('#s_h').value=hf?soloH(p):1;document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===+$('#s_h').value))}lastHalf=hf};
   const hint=()=>{halfUI();const p=get($('#s_p').value),h=+$('#s_h').value||0;let t='';if(p){const own=!isNew&&s.packageId===p.id&&counts(s)?+s.hours:0;const r=remain(p)+own;t=(st==='completed'||st==='noshow')&&h>r?`เกิน ss คงเหลือ (${hr(r)} ss) — ควรต่อแพ็กเกจ`:`หลังบันทึกจะเหลือ ${hr(Math.max(0,r-((st==='completed'||st==='noshow')?h:0)))} ss · ${baht(p.rate)}/ss`;$('#s_hint').className='hint'+(h>r&&(st==='completed'||st==='noshow')?' r':'')}$('#s_hint').textContent=t};
   fillP(true);
   $('#s_c').onchange=()=>fillP(false);$('#s_p').onchange=hint;$('#s_h').oninput=()=>{document.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===+$('#s_h').value));hint()};
@@ -614,7 +616,7 @@ function pkgForm(p,then){
   modal(`<form id="pf"><div class="mh"><h2>${isNew?'สร้างแพ็กเกจ':'แก้ไขแพ็กเกจ'}</h2><button type="button" class="btn ghost" data-act="close" aria-label="ปิด">✕</button></div><div class="fg">
 ${isNew?`<div class="seg w2">${C.length?`<button type="button" class="chip on" data-m="old">ลูกค้าเดิม</button>`:''}<button type="button" class="chip${C.length?'':' on'}" data-m="new">＋ ลูกค้าใหม่</button></div>`:''}
 <label class="w2" id="p_oldw">ลูกค้า<select id="p_c" ${isNew?'':'disabled'}>${C.map(c=>opt(c.id,c.name,c.id===p.clientId)).join('')}</select></label>
-${C.length>1?`<details class="w2 fld" id="p_memw"${(p.members||[]).length?' open':''}><summary>ใช้แพ็กเกจร่วมกับลูกค้าคนอื่น (ถ้ามี)</summary><div class="seg" style="margin-top:8px">${C.map(c=>`<label class="cb chip"><input type="checkbox" class="p_mem" value="${esc(c.id)}"${(p.members||[]).includes(c.id)?' checked':''}> ${esc(c.name)}</label>`).join('')}</div></details><label class="cb w2" id="p_halfw"><input type="checkbox" id="p_half"${p.half?' checked':''}> นับครึ่ง ss ต่อคน เมื่อเทรนไม่พร้อมกัน (มาพร้อมกัน = 1 ss)</label>`:''}
+${C.length>1?`<details class="w2 fld" id="p_memw"${(p.members||[]).length?' open':''}><summary>ใช้แพ็กเกจร่วมกับลูกค้าคนอื่น (ถ้ามี)</summary><div class="seg" style="margin-top:8px">${C.map(c=>`<label class="cb chip"><input type="checkbox" class="p_mem" value="${esc(c.id)}"${(p.members||[]).includes(c.id)?' checked':''}> ${esc(c.name)}</label>`).join('')}</div></details><label class="cb w2" id="p_halfw"><input type="checkbox" id="p_half"${p.half?' checked':''}> นับครึ่ง ss ต่อคน เมื่อเทรนไม่พร้อมกัน (มาพร้อมกัน = 1 ss)</label><label class="w2" id="p_solow">ถ้ามาคนเดียว ตัดครั้งละ (บาท)<input id="p_solo" type="number" min="0" step="50" value="${esc(p.solo||'')}" placeholder="เว้นว่าง = ครึ่ง ss"><span class="hint" id="p_soloh"></span></label>`:''}
 <div class="w2 fg" id="p_neww" style="display:none">${clientFields({},'n_')}<div class="qh">รายละเอียดแพ็กเกจ</div></div>
 <label class="w2">ชื่อแพ็กเกจ<input id="p_l" required value="${esc(p.label||'')}" placeholder="เช่น คุณเอ 10 ss รอบที่ 2"></label>
 <div class="fld">จำนวน ss<div class="seg">${[10,20,30].map(h=>`<button type="button" class="chip" data-t="${h}">${h}</button>`).join('')}<input id="p_t" type="number" min="0.5" step="0.5" required value="${esc(p.total)}" style="width:90px" aria-label="จำนวน ss"></div></div>
@@ -626,13 +628,13 @@ ${C.length>1?`<details class="w2 fld" id="p_memw"${(p.members||[]).length?' open
 <label>หมดอายุ (ถ้ามี)<input id="p_e" type="date" value="${esc(p.expiry||'')}"></label>
 <label class="w2">หมายเหตุ<input id="p_n" value="${esc(p.note||'')}"></label></div>
 <div class="mf">${!isNew&&U(p.id).n===0&&!sess().some(s=>s.packageId===p.id)?`<button type="button" class="btn danger" data-act="delPk" data-id="${esc(p.id)}" style="margin-right:auto">ลบแพ็กเกจ</button>`:''}<button type="button" class="btn" data-act="close">ยกเลิก</button><button class="btn pri">${isNew?'สร้างแพ็กเกจ':'บันทึก'}</button></div></form>`);
-  const sync=()=>{$('#p_price').textContent=baht((+$('#p_t').value||0)*(+$('#p_r').value||0));document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===+$('#p_t').value))};
+  const sync=()=>{if($('#p_solo')){const v=+$('#p_solo').value,q=+$('#p_r').value;$('#p_solow').style.display=mode2==='old'&&$('#p_half').checked?'':'none';$('#p_soloh').textContent=v&&q?`= ${hr(v/q)} ss ต่อครั้ง · มาพร้อมกันตัด ${baht(q)} (1 ss)`:''}$('#p_price').textContent=baht((+$('#p_t').value||0)*(+$('#p_r').value||0));document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===+$('#p_t').value))};
   const autoLabel=()=>{if(!isNew||$('#p_l').dataset.touched)return;const nm=mode2==='new'?$('#n_name').value.trim():cName($('#p_c').value);const round=pkgs().filter(x=>x.clientId===$('#p_c').value).length+1;$('#p_l').value=nm?`${nm} ${$('#p_t').value} ss${mode2==='old'&&round>1?' รอบที่ '+round:''}`:''};
-  const setM=m=>{mode2=m;$('#p_oldw').style.display=m==='old'?'':'none';if($('#p_memw'))$('#p_memw').style.display=m==='old'?'':'none';if($('#p_halfw'))$('#p_halfw').style.display=m==='old'?'':'none';$('#p_neww').style.display=m==='new'?'':'none';$('#n_name').required=m==='new';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));autoLabel()};
-  if(isNew)setM(mode2);
+  const setM=m=>{mode2=m;$('#p_oldw').style.display=m==='old'?'':'none';if($('#p_memw'))$('#p_memw').style.display=m==='old'?'':'none';if($('#p_halfw'))$('#p_halfw').style.display=m==='old'?'':'none';$('#p_neww').style.display=m==='new'?'':'none';$('#n_name').required=m==='new';document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));sync();autoLabel()};
+  if(isNew)setM(mode2);else $("#n_name").required=false;
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setM(b.dataset.m));
   document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{$('#p_t').value=b.dataset.t;sync();autoLabel()});
-  $('#p_t').oninput=()=>{sync();autoLabel()};$('#p_r').oninput=sync;$('#p_l').oninput=()=>$('#p_l').dataset.touched=1;
+  $('#p_t').oninput=()=>{sync();autoLabel()};$('#p_r').oninput=sync;if($('#p_solo')){$('#p_solo').oninput=sync;$('#p_half').onchange=sync}$('#p_l').oninput=()=>$('#p_l').dataset.touched=1;
   $('#p_c').onchange=()=>{$('#p_r').value=+get($('#p_c').value)?.rate||$('#p_r').value;sync();autoLabel()};if($('#n_name'))$('#n_name').oninput=autoLabel;
   $('#p_full').onclick=()=>{$('#p_paid').value=(+$('#p_t').value||0)*(+$('#p_r').value||0)};
   sync();autoLabel();
@@ -640,7 +642,7 @@ ${C.length>1?`<details class="w2 fld" id="p_memw"${(p.members||[]).length?' open
     if(isNew&&mode2==='new'){const c=readClient('n_',{});if(!c.name)return;if(clients().some(x=>x.name===c.name))return toast('มีลูกค้าชื่อนี้แล้ว เลือก “ลูกค้าเดิม”');c.rate=+$('#p_r').value||0;c.status='active';cid=c.id;await put(c,true)}
     else if(isNew)cid=$('#p_c').value;
     const mem=mode2==='new'?[]:[...document.querySelectorAll('.p_mem:checked')].map(x=>x.value).filter(x=>x!==cid);
-    const o={...p,kind:'p',id:p.id||newId('p'),clientId:cid,members:mem,half:mem.length>0&&!!$('#p_half')?.checked,label:$('#p_l').value.trim(),total:+$('#p_t').value||0,rate:+$('#p_r').value||0,paid:+$('#p_paid').value||0,start:$('#p_s').value,expiry:$('#p_e').value,note:$('#p_n').value.trim(),archived:!!p.archived,created:p.created||new Date().toISOString()};
+    const o={...p,kind:'p',id:p.id||newId('p'),clientId:cid,members:mem,half:mem.length>0&&!!$('#p_half')?.checked,...(p.solo||+$('#p_solo')?.value?{solo:mem.length>0&&$('#p_half')?.checked?(+$('#p_solo').value||0):0}:{}),label:$('#p_l').value.trim(),total:+$('#p_t').value||0,rate:+$('#p_r').value||0,paid:+$('#p_paid').value||0,start:$('#p_s').value,expiry:$('#p_e').value,note:$('#p_n').value.trim(),archived:!!p.archived,created:p.created||new Date().toISOString()};
     closeModal();await put(o);toast(isNew?'สร้างแพ็กเกจแล้ว':'แก้ไขแพ็กเกจแล้ว');if(then)then(o)};
 }
 function weightForm(c){
@@ -831,7 +833,7 @@ function reportHTML(p,pay){
   return `<div style="width:794px;box-sizing:border-box;padding:44px 52px 36px;background:#fff;color:#141619;font:15px/1.5 'IBM Plex Sans Thai',sans-serif">
 <div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #d9332a;padding-bottom:14px"><span style="width:38px;height:38px;border-radius:9px;background:#d9332a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 16px Kanit,sans-serif">TT</span><div style="flex:1"><div style="font:700 18px Kanit,sans-serif">สรุปแพ็กเกจเทรน</div><div style="font-size:13px;color:#5b6169">ข้อมูล ณ ${fLong(today())}</div></div></div>
 <div style="margin:22px 0 6px;font:600 30px/1.15 Kanit,sans-serif">${esc(p.label)}</div>
-<div style="color:#5b6169">${esc(pkWho(p))} · เริ่ม ${fDate(p.start)}${p.expiry?' · ใช้ได้ถึง '+fDate(p.expiry):''}${p.half?' · เทรนแยกกันนับคนละ ½ ss':''}</div>
+<div style="color:#5b6169">${esc(pkWho(p))} · เริ่ม ${fDate(p.start)}${p.expiry?' · ใช้ได้ถึง '+fDate(p.expiry):''}${p.half?(p.solo?` · มาคนเดียวตัดครั้งละ ${baht(p.solo)}`:' · เทรนแยกกันนับคนละ ½ ss'):''}</div>
 <div style="display:flex;gap:10px;margin:18px 0">${box('ss ทั้งหมด',hr(tot))}${box('ใช้แล้ว',hr(u.used))}${box('คงเหลือ',hr(r),r<=2?'#d9332a':'')}${u.booked?box('นัดไว้',hr(u.booked),'#2456d3'):''}</div>
 ${holes?`<div style="margin:4px 0 10px">${holes}</div><div style="font-size:12px;color:#5b6169;margin-bottom:6px">● ใช้แล้ว ◌ นัดไว้ ○ คงเหลือ · 1 วง = 1 ss</div>`:''}
 ${payTxt?`<div style="font-size:14px;margin:8px 0 0;color:${owe(p)>0?'#a86a00':'#178a4b'}">${payTxt}</div>`:''}
@@ -1000,7 +1002,7 @@ const A={
   newPkFor:id=>pkgForm({clientId:id}),
   editPk:id=>pkgForm({...get(id)}),
   delPk:id=>{closeModal();remove(id).then(o=>toast('ลบแพ็กเกจแล้ว',()=>o&&put(o)))},
-  renew:id=>{const p=get(id);const n=pkgs().filter(x=>x.clientId===p.clientId).length+1;pkgForm({clientId:p.clientId,members:p.members||[],total:p.total,rate:p.rate,label:`${pkWho(p).replace(/ \+ /g,'+')} ${p.total} ss รอบที่ ${n}`},()=>{if(pState(p)!=='active'&&!p.archived)put({...p,archived:true},true)})},
+  renew:id=>{const p=get(id);const n=pkgs().filter(x=>x.clientId===p.clientId).length+1;pkgForm({clientId:p.clientId,members:p.members||[],...(p.solo?{half:true,solo:p.solo}:{}),total:p.total,rate:p.rate,label:`${pkWho(p).replace(/ \+ /g,'+')} ${p.total} ss รอบที่ ${n}`},()=>{if(pState(p)!=='active'&&!p.archived)put({...p,archived:true},true)})},
   hideDone:()=>{const L=pkgs().filter(p=>pState(p)==='done');putMany(L.map(p=>({...p,archived:true})));toast(`ซ่อน ${L.length} แพ็กเกจแล้ว`,()=>putMany(L.map(p=>({...p,archived:false}))))},
   split:id=>{const p=get(id),tot=+p.total||0;if(!(tot>0))return;const L=sess().filter(s=>s.packageId===p.id&&counts(s)).sort((a,b)=>a.date.localeCompare(b.date)||String(a.created).localeCompare(String(b.created)));
     const rounds=[];let cur=[],acc=0;for(const s of L){if(acc+(+s.hours)>tot&&cur.length){rounds.push(cur);cur=[];acc=0}cur.push(s);acc+=+s.hours}rounds.push(cur);
